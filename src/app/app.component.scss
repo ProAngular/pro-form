@@ -1,11 +1,11 @@
 :host {
+  inline-size: 100%;
   padding: 0;
-  width: 100%;
 }
 
 code {
   display: block;
-  padding-bottom: 1rem;
+  inline-size: 100%;
+  padding-block-end: 1rem;
   text-align: center;
-  width: 100%;
 }

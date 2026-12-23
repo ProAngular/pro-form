@@ -1,35 +1,70 @@
-import { DateTime } from 'luxon';
-
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSnackBar } from '@angular/material/snack-bar';
 
-import { FormDirective } from '../public/form.directive';
-import { InputCheckboxComponent } from '../public/input-checkbox/input-checkbox.component';
-import { InputDatepickerComponent } from '../public/input-datepicker/input-datepicker.component';
-import { InputDropdownOptionGroupComponent } from '../public/input-dropdown/input-dropdown-option-group.component';
-import { InputDropdownOptionComponent } from '../public/input-dropdown/input-dropdown-option.component';
-import { InputRadioComponent } from '../public/input-radio/input-radio.component';
-import { InputTextareaComponent } from '../public/input-textarea/input-textarea.component';
-import { InputTimepickerComponent } from '../public/input-timepicker/input-timepicker.component';
-import { InputToggleComponent } from '../public/input-toggle/input-toggle.component';
-import { InputComponent } from '../public/input/input.component';
+import { DateTime } from 'luxon';
+
+import { FormDirective } from 'src/app/public/form.directive';
+import { InputCheckboxComponent } from 'src/app/public/input-checkbox/input-checkbox.component';
+import { InputDatepickerComponent } from 'src/app/public/input-datepicker/input-datepicker.component';
+import { InputDropdownOptionGroupComponent } from 'src/app/public/input-dropdown/input-dropdown-option-group.component';
+import { InputDropdownOptionComponent } from 'src/app/public/input-dropdown/input-dropdown-option.component';
+import { InputRadioComponent } from 'src/app/public/input-radio/input-radio.component';
+import { InputTextareaComponent } from 'src/app/public/input-textarea/input-textarea.component';
+import { InputTimepickerComponent } from 'src/app/public/input-timepicker/input-timepicker.component';
+import { InputToggleComponent } from 'src/app/public/input-toggle/input-toggle.component';
+import { InputComponent } from 'src/app/public/input/input.component';
 import {
   InputChipComponent,
   InputChipsComponent,
   InputDropdownComponent,
   InputRadioOptionComponent,
-} from '../public/public';
-import { Option } from '../public/types';
+} from 'src/app/public/public';
+import { Option } from 'src/app/public/types';
+
 import {
   FormGroupExample,
+  FormGroupExampleValidation,
   formGroupExample,
   formGroupExampleValidation,
 } from './form-group-example';
 
+/** At least two choices, so the form can always fill in the first two. */
+type Choices<T> = readonly [T, T, ...T[]];
+
+const chips: Choices<string> = [
+  'Chip 1',
+  'Chip 2',
+  'Chip 3',
+  'Chip 4',
+  'Chip 5',
+  'Chip 6',
+  'Chip 7',
+  'Chip 8',
+];
+
+const dropdownOptions: Choices<Option> = [
+  { label: 'Option 1', value: 'One' },
+  { label: 'Option 2', value: '2' },
+  { label: 'Option 3', value: 3 },
+];
+
+const groupedDropdownOptions: Choices<Option> = [
+  { label: 'Option 4', value: 'Four' },
+  { label: 'Option 5', value: '5' },
+  { label: 'Option 6', value: 6 },
+];
+
+const radioOptions: Choices<Option> = [
+  { label: 'Option 1', value: 1 },
+  { label: 'Option 2', value: '2' },
+  { label: 'Option 3', value: 3 },
+];
+
+/** The example form with every kind of input, its state and its errors. */
 @Component({
   selector: 'pro-form',
   templateUrl: './form.component.html',
@@ -55,35 +90,27 @@ import {
   styleUrl: './form.component.scss',
 })
 export class FormComponent extends FormDirective<FormGroupExample> {
-  public constructor() {
-    super();
+  private readonly snackBar: MatSnackBar = inject(MatSnackBar);
 
-    this.today = DateTime.local().startOf('day');
-    this.thirtyDaysFromNow = this.today.plus({ months: 1 });
-
-    this.toggleDisabledFormControl = new FormControl<boolean>(false);
-    this.toggleHideHintsFormControl = new FormControl<boolean>(false);
-  }
-
-  private readonly snackBar = inject(MatSnackBar);
-
-  protected override readonly formGroup = formGroupExample;
-
-  protected readonly chips = chips;
-  protected readonly dropdownOptions = dropdownOptions;
-  protected readonly groupedDropdownOptions = groupedDropdownOptions;
-  protected readonly radioOptions = radioOptions;
-  protected readonly thirtyDaysFromNow: DateTime;
-  protected readonly today: DateTime;
-  protected readonly toggleDisabledFormControl: FormControl<boolean | null>;
-  protected readonly toggleHideHintsFormControl: FormControl<boolean | null>;
-  protected readonly validation = formGroupExampleValidation;
+  protected readonly chips: Choices<string> = chips;
+  protected readonly dropdownOptions: Choices<Option> = dropdownOptions;
+  protected override readonly formGroup: FormGroup<FormGroupExample> =
+    formGroupExample;
+  protected readonly groupedDropdownOptions: Choices<Option> =
+    groupedDropdownOptions;
+  protected readonly radioOptions: Choices<Option> = radioOptions;
+  protected readonly today: DateTime = DateTime.local().startOf('day');
+  protected readonly thirtyDaysFromNow: DateTime = this.today.plus({
+    months: 1,
+  });
+  protected readonly toggleDisabledFormControl: FormControl<boolean | null> =
+    new FormControl<boolean>(false);
+  protected readonly toggleHideHintsFormControl: FormControl<boolean | null> =
+    new FormControl<boolean>(false);
+  protected readonly validation: FormGroupExampleValidation =
+    formGroupExampleValidation;
 
   protected prefillForm(): void {
-    if (this.formGroup.disabled) {
-      return;
-    }
-
     this.formGroup.setValue({
       checkboxOptional: false,
       checkboxRequired: true,
@@ -118,9 +145,7 @@ export class FormComponent extends FormDirective<FormGroupExample> {
       this.snackBar.open(
         'Form invalid! Please fix the displayed errors and try again.',
         'Dismiss',
-        {
-          duration: 3000,
-        },
+        { duration: 3000 },
       );
 
       return;
@@ -135,38 +160,10 @@ export class FormComponent extends FormDirective<FormGroupExample> {
   protected toggleDisabled(shouldDisable: boolean): void {
     if (shouldDisable) {
       this.formGroup.disable();
+
       return;
     }
 
     this.formGroup.enable();
   }
 }
-
-const chips: readonly string[] = [
-  'Chip 1',
-  'Chip 2',
-  'Chip 3',
-  'Chip 4',
-  'Chip 5',
-  'Chip 6',
-  'Chip 7',
-  'Chip 8',
-];
-
-const dropdownOptions: readonly Option[] = [
-  { label: 'Option 1', value: 'One' },
-  { label: 'Option 2', value: '2' },
-  { label: 'Option 3', value: 3 },
-];
-
-const groupedDropdownOptions: readonly Option[] = [
-  { label: 'Option 4', value: 'Four' },
-  { label: 'Option 5', value: '5' },
-  { label: 'Option 6', value: 6 },
-];
-
-const radioOptions: readonly Option[] = [
-  { label: 'Option 1', value: 1 },
-  { label: 'Option 2', value: '2' },
-  { label: 'Option 3', value: 3 },
-];

@@ -1,3 +1,10 @@
+@use 'colors';
+
 html {
-  height: 100%;
+  --color-brand: #{colors.$blue};
+  --color-on-brand: #{colors.$white};
+  --color-on-brand-hover: #{colors.$gray};
+  --color-surface: #{colors.$white};
+
+  block-size: 100%;
 }

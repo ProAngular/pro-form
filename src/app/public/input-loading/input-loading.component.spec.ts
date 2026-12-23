@@ -1,8 +1,11 @@
-import { Component, signal } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 
-import { root, select } from '../pro-form.testing';
+import { MockInstance } from 'vitest';
+
+import { root, select } from 'src/app/public/pro-form.testing';
+
 import { InputLoadingComponent } from './input-loading.component';
 
 @Component({
@@ -17,35 +20,40 @@ import { InputLoadingComponent } from './input-loading.component';
   `,
 })
 class TestHostComponent {
-  public readonly hideHint = signal(false);
+  public readonly hideHint: WritableSignal<boolean> = signal<boolean>(false);
 
-  public readonly hint = signal<string | undefined>('Fetching data');
+  public readonly hint: WritableSignal<string | undefined> = signal<
+    string | undefined
+  >('Fetching data');
 
-  public readonly label = signal<string | undefined>('Name');
+  public readonly label: WritableSignal<string | undefined> = signal<
+    string | undefined
+  >('Name');
 }
 
-describe('InputLoadingComponent', () => {
+describe('InputLoadingComponent', (): void => {
   let fixture: ComponentFixture<TestHostComponent>;
 
-  const input = (): HTMLInputElement =>
-    select<HTMLInputElement>(fixture, 'input');
+  function input(): HTMLInputElement {
+    return select<HTMLInputElement>(fixture, 'input');
+  }
 
-  beforeEach(() => {
+  beforeEach((): void => {
     vi.useFakeTimers();
     TestBed.configureTestingModule({ imports: [TestHostComponent] });
     fixture = TestBed.createComponent(TestHostComponent);
     fixture.detectChanges();
   });
 
-  afterEach(() => {
+  afterEach((): void => {
     vi.useRealTimers();
   });
 
-  it('renders a disabled input', () => {
+  it('renders a disabled input', (): void => {
     expect(input().disabled).toBe(true);
   });
 
-  it('animates the loading text with the label', () => {
+  it('animates the loading text with the label', (): void => {
     vi.advanceTimersByTime(500);
     expect(input().value).toBe('Loading "Name".');
 
@@ -54,9 +62,15 @@ describe('InputLoadingComponent', () => {
 
     vi.advanceTimersByTime(500);
     expect(input().value).toBe('Loading "Name"...');
+
+    vi.advanceTimersByTime(500);
+    expect(input().value).toBe('Loading "Name"');
+
+    vi.advanceTimersByTime(500);
+    expect(input().value).toBe('Loading "Name".');
   });
 
-  it('uses plain loading text without a label', () => {
+  it('uses plain loading text without a label', (): void => {
     fixture.componentInstance.label.set(undefined);
     fixture.detectChanges();
 
@@ -64,7 +78,7 @@ describe('InputLoadingComponent', () => {
     expect(input().value).toBe('Loading.');
   });
 
-  it('shows the hint and hides it on request', () => {
+  it('shows the hint and hides it on request', (): void => {
     expect(select(fixture, 'mat-hint').textContent).toContain('Fetching data');
 
     fixture.componentInstance.hideHint.set(true);
@@ -75,8 +89,11 @@ describe('InputLoadingComponent', () => {
     );
   });
 
-  it('stops the timer when destroyed', () => {
-    const setValue = vi.spyOn(FormControl.prototype, 'setValue');
+  it('stops the timer when destroyed', (): void => {
+    const setValue: MockInstance<FormControl['setValue']> = vi.spyOn(
+      FormControl.prototype,
+      'setValue',
+    );
     vi.advanceTimersByTime(500);
     expect(setValue).toHaveBeenCalledTimes(1);
 

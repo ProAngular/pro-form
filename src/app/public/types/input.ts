@@ -1,6 +1,9 @@
-export type InputAppearance =
-  import('@angular/material/form-field').MatFormFieldAppearance;
+import { MatFormFieldAppearance } from '@angular/material/form-field';
 
+/** The looks a Material form field can have. */
+export type InputAppearance = MatFormFieldAppearance;
+
+/** The values of the native `autocomplete` attribute. */
 export type InputAutocomplete =
   | 'additional-name'
   | 'address-level1'
@@ -10,22 +13,22 @@ export type InputAutocomplete =
   | 'address-line1'
   | 'address-line2'
   | 'address-line3'
-  | 'bday'
   | 'bday-day'
   | 'bday-month'
   | 'bday-year'
+  | 'bday'
   | 'cc-additional-name'
   | 'cc-csc'
-  | 'cc-exp'
   | 'cc-exp-month'
   | 'cc-exp-year'
+  | 'cc-exp'
   | 'cc-family-name'
   | 'cc-given-name'
   | 'cc-name'
   | 'cc-number'
   | 'cc-type'
-  | 'country'
   | 'country-name'
+  | 'country'
   | 'current-password'
   | 'email'
   | 'family-name'
@@ -40,29 +43,30 @@ export type InputAutocomplete =
   | 'off'
   | 'on'
   | 'one-time-code'
-  | 'organization'
   | 'organization-title'
+  | 'organization'
   | 'photo'
   | 'postal-code'
   | 'sex'
   | 'street-address'
-  | 'tel'
   | 'tel-area-code'
   | 'tel-country-code'
   | 'tel-extension'
-  | 'tel-local'
   | 'tel-local-prefix'
   | 'tel-local-suffix'
+  | 'tel-local'
   | 'tel-national'
+  | 'tel'
   | 'transaction-amount'
   | 'transaction-currency'
   | 'url'
   | 'username';
 
+/** The native `type` attributes that work as a text field. */
 export type InputType =
   | 'color'
-  | 'datetime-local'
   | 'date'
+  | 'datetime-local'
   | 'email'
   | 'month'
   | 'number'

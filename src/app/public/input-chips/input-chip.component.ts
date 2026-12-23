@@ -1,15 +1,16 @@
-import { coerceElement } from '@angular/cdk/coercion';
 import { Component, ElementRef, inject } from '@angular/core';
 import { MatChip } from '@angular/material/chips';
 
+/** One choice of `pro-input-chips`. Its content is the text of the chip. */
 @Component({
   selector: 'pro-input-chip',
-  template: `<ng-content></ng-content>`,
+  template: `<ng-content />`,
 })
 export class InputChipComponent extends MatChip {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
   public get element(): HTMLElement {
-    return coerceElement(this.elementRef);
+    return this.elementRef.nativeElement;
   }
 }

@@ -1,8 +1,15 @@
-import { Component, viewChild } from '@angular/core';
+import { Component, Signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
-import { errorText, select, settle } from '../pro-form.testing';
+import {
+  errorText,
+  namelessControls,
+  select,
+  settle,
+} from 'src/app/public/pro-form.testing';
+import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
+
 import { InputToggleComponent } from './input-toggle.component';
 
 @Component({
@@ -14,31 +21,34 @@ import { InputToggleComponent } from './input-toggle.component';
   `,
 })
 class TestHostComponent {
-  public readonly toggle = viewChild.required(InputToggleComponent);
-
-  public readonly control = new FormControl<boolean | null>(null, {
-    validators: [Validators.required],
+  public readonly control: FormControl<boolean | null> = new FormControl<
+    boolean | null
+  >(null, {
+    validators: [ANGULAR_VALIDATORS.required],
   });
+
+  public readonly toggle: Signal<InputToggleComponent> =
+    viewChild.required(InputToggleComponent);
 }
 
-describe('InputToggleComponent', () => {
+describe('InputToggleComponent', (): void => {
   let fixture: ComponentFixture<TestHostComponent>;
   let host: TestHostComponent;
 
-  beforeEach(async () => {
+  beforeEach(async (): Promise<void> => {
     TestBed.configureTestingModule({ imports: [TestHostComponent] });
     fixture = TestBed.createComponent(TestHostComponent);
     host = fixture.componentInstance;
     await settle(fixture);
   });
 
-  it('renders the label with a required marker', () => {
+  it('renders the label with a required marker', (): void => {
     expect(select(fixture, 'mat-slide-toggle').textContent).toContain(
       'Notify me*',
     );
   });
 
-  it('shows a value written to the control', async () => {
+  it('shows a value written to the control', async (): Promise<void> => {
     host.control.setValue(true);
     await settle(fixture);
     expect(
@@ -56,9 +66,11 @@ describe('InputToggleComponent', () => {
     ).toBe('false');
   });
 
-  it('sends user input to the control and emits change', async () => {
+  it('sends user input to the control and emits change', async (): Promise<void> => {
     const emitted: boolean[] = [];
-    host.toggle().change.subscribe((value) => emitted.push(value));
+    host.toggle().change.subscribe((value: boolean): void => {
+      emitted.push(value);
+    });
 
     select<HTMLButtonElement>(fixture, 'button[role="switch"]').click();
     await settle(fixture);
@@ -68,8 +80,11 @@ describe('InputToggleComponent', () => {
     expect(emitted).toEqual([true]);
   });
 
-  it('resets an untoggled required switch to null', async () => {
-    const toggle = select<HTMLButtonElement>(fixture, 'button[role="switch"]');
+  it('resets an untoggled required switch to null', async (): Promise<void> => {
+    const toggle: HTMLButtonElement = select<HTMLButtonElement>(
+      fixture,
+      'button[role="switch"]',
+    );
     toggle.click();
     await settle(fixture);
     toggle.click();
@@ -79,7 +94,39 @@ describe('InputToggleComponent', () => {
     expect(host.control.invalid).toBe(true);
   });
 
-  it('applies the disabled state', async () => {
+  it('keeps false as the value when it is optional', async (): Promise<void> => {
+    const emitted: boolean[] = [];
+    host.toggle().change.subscribe((value: boolean): void => {
+      emitted.push(value);
+    });
+    host.control.removeValidators(ANGULAR_VALIDATORS.required);
+
+    host.control.setValue(true);
+    host.control.setValue(false);
+    await settle(fixture);
+
+    expect(host.control.value).toBe(false);
+    expect(host.control.valid).toBe(true);
+    expect(emitted).toEqual([true, false]);
+  });
+
+  it('emits nothing while it is disabled', (): void => {
+    const emitted: boolean[] = [];
+    host.toggle().change.subscribe((value: boolean): void => {
+      emitted.push(value);
+    });
+
+    host.control.disable();
+    host.control.setValue(true);
+
+    expect(emitted).toEqual([]);
+  });
+
+  it('has a name for screen readers', (): void => {
+    expect(namelessControls(fixture)).toEqual([]);
+  });
+
+  it('applies the disabled state', async (): Promise<void> => {
     host.control.disable();
     await settle(fixture);
     expect(
@@ -93,7 +140,7 @@ describe('InputToggleComponent', () => {
     ).toBe(false);
   });
 
-  it('shows the required error after markAsTouched', async () => {
+  it('shows the required error after markAsTouched', async (): Promise<void> => {
     expect(host.control.invalid).toBe(true);
     expect(errorText(fixture)).toBeNull();
 
@@ -102,9 +149,15 @@ describe('InputToggleComponent', () => {
     expect(errorText(fixture)).toBe('Notify me is required.');
   });
 
-  it('associates the label with the switch', () => {
-    const toggle = select<HTMLButtonElement>(fixture, 'button[role="switch"]');
-    const label = select<HTMLLabelElement>(fixture, 'mat-slide-toggle label');
+  it('associates the label with the switch', (): void => {
+    const toggle: HTMLButtonElement = select<HTMLButtonElement>(
+      fixture,
+      'button[role="switch"]',
+    );
+    const label: HTMLLabelElement = select<HTMLLabelElement>(
+      fixture,
+      'mat-slide-toggle label',
+    );
     expect(toggle.id).not.toBe('');
     expect(label.htmlFor).toBe(toggle.id);
     expect(toggle.getAttribute('aria-labelledby')).toBe(label.id);

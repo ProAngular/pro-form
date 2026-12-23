@@ -1,5 +1,8 @@
-@if (formControl) {
-  <mat-form-field [appearance]="appearance()">
+@if (currentControl) {
+  <mat-form-field
+    [appearance]="appearance()"
+    [subscriptSizing]="subscriptSizing()"
+  >
     <mat-label>{{ label() }}</mat-label>
     <mat-select
       [compareWith]="compareWith()"

@@ -4,23 +4,26 @@
     <form [formGroup]="formGroup">
       <!-- NAME -->
       <pro-input
-        [formControl]="formGroup.controls.name"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="This is a simple text input."
         label="Name"
         placeholder="Enter your name"
+        [formControl]="formGroup.controls.name"
+        [hideHint]="toggleHideHintsFormControl.value"
       ></pro-input>
       <!-- EMAIL -->
       <pro-input
-        [formControl]="formGroup.controls.email"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="This is an email input."
         label="Email"
         placeholder="Enter your email"
         type="email"
+        [formControl]="formGroup.controls.email"
+        [hideHint]="toggleHideHintsFormControl.value"
       ></pro-input>
       <!-- PASSWORD -->
       <pro-input
+        label="Password"
+        placeholder="Enter a password"
+        type="password"
         [formControl]="formGroup.controls.password"
         [hideHint]="toggleHideHintsFormControl.value"
         [hint]="
@@ -30,66 +33,63 @@
           validation.password.maxLength +
           '.'
         "
-        label="Password"
-        placeholder="Enter a password"
-        type="password"
       ></pro-input>
       <!-- COUNT -->
       <pro-input
-        [formControl]="formGroup.controls.count"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="An optional number 0-100, with a step of 5."
         label="Count (optional)"
         placeholder="Enter an optional number"
         step="5"
         type="number"
+        [formControl]="formGroup.controls.count"
+        [hideHint]="toggleHideHintsFormControl.value"
       ></pro-input>
       <!-- REQUIRED CHECKBOX -->
       <pro-input-checkbox
-        [formControl]="formGroup.controls.checkboxRequired"
         label="Required checkbox"
+        [formControl]="formGroup.controls.checkboxRequired"
       ></pro-input-checkbox>
       <!-- REQUIRED TOGGLE -->
       <pro-input-toggle
-        [formControl]="formGroup.controls.toggleRequired"
         label="Required toggle"
+        [formControl]="formGroup.controls.toggleRequired"
       ></pro-input-toggle>
       <!-- OPTIONAL CHECKBOX -->
       <pro-input-checkbox
-        [formControl]="formGroup.controls.checkboxOptional"
         label="Optional checkbox"
+        [formControl]="formGroup.controls.checkboxOptional"
       ></pro-input-checkbox>
       <!-- OPTIONAL TOGGLE -->
       <pro-input-toggle
-        [formControl]="formGroup.controls.toggleOptional"
         label="Optional toggle"
+        [formControl]="formGroup.controls.toggleOptional"
       ></pro-input-toggle>
       <!-- DATE PICKER -->
       <pro-input-datepicker
+        hint="From today to 30 days from now."
+        label="Date"
+        placeholder="Enter or select a date"
         [formControl]="formGroup.controls.date"
         [hideHint]="toggleHideHintsFormControl.value"
         [max]="thirtyDaysFromNow"
         [min]="today"
-        hint="From today to 30 days from now."
-        label="Date"
-        placeholder="Enter or select a date"
       ></pro-input-datepicker>
       <!-- TIME PICKER -->
       <pro-input-timepicker
-        [formControl]="formGroup.controls.time"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="A time between 8 AM and 8 PM CST."
         interval="1hour"
         label="Time"
         placeholder="Enter or select a time"
+        [formControl]="formGroup.controls.time"
+        [hideHint]="toggleHideHintsFormControl.value"
       ></pro-input-timepicker>
       <!-- DROPDOWN - SINGLE -->
       <pro-input-dropdown
-        [formControl]="formGroup.controls.dropdown"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="A single-select dropdown."
         label="Dropdown"
         placeholder="Select an option"
+        [formControl]="formGroup.controls.dropdown"
+        [hideHint]="toggleHideHintsFormControl.value"
       >
         @for (option of dropdownOptions; track option) {
           <pro-input-dropdown-option [value]="option.value">{{
@@ -109,12 +109,12 @@
       </pro-input-dropdown>
       <!-- DROPDOWN - MULTIPLE -->
       <pro-input-dropdown
-        [formControl]="formGroup.controls.dropdownMultiple"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="A multi-select dropdown with a max of 2 selections."
         label="Dropdown (Multiple)"
         multiple
         placeholder="Select multiple options"
+        [formControl]="formGroup.controls.dropdownMultiple"
+        [hideHint]="toggleHideHintsFormControl.value"
       >
         @for (option of dropdownOptions; track option) {
           <pro-input-dropdown-option [value]="option.value">{{
@@ -134,11 +134,11 @@
       </pro-input-dropdown>
       <!-- CHIPS -->
       <pro-input-chips
-        [formControl]="formGroup.controls.chips"
-        [hideHint]="toggleHideHintsFormControl.value"
         hint="A max of 3 chips."
         label="Chips"
         multiple
+        [formControl]="formGroup.controls.chips"
+        [hideHint]="toggleHideHintsFormControl.value"
       >
         @for (chip of chips; track chip) {
           <pro-input-chip [value]="chip">{{ chip }}</pro-input-chip>
@@ -146,8 +146,8 @@
       </pro-input-chips>
       <!-- OPTIONS RADIO -->
       <pro-input-radio
-        [formControl]="formGroup.controls.optionsRadio"
         label="Options"
+        [formControl]="formGroup.controls.optionsRadio"
       >
         @for (option of radioOptions; track option) {
           <pro-input-radio-option [value]="option.value">{{
@@ -157,6 +157,8 @@
       </pro-input-radio>
       <!-- DESCRIPTION -->
       <pro-input-textarea
+        label="Description"
+        placeholder="Enter a description"
         [formControl]="formGroup.controls.description"
         [hideHint]="toggleHideHintsFormControl.value"
         [hint]="
@@ -165,35 +167,33 @@
           validation.description.maxLength +
           ' characters.'
         "
-        label="Description"
-        placeholder="Enter a description"
       ></pro-input-textarea>
     </form>
     <div class="form-buttons">
       <button
-        (click)="reset()"
+        label="Reset"
+        mat-stroked-button
         [disabled]="
           (formGroup.pristine && formGroup.untouched) || formGroup.disabled
         "
-        label="Reset"
-        mat-stroked-button
+        (click)="reset()"
       >
         Reset
       </button>
       <button
-        (click)="prefillForm()"
-        [disabled]="formGroup.disabled"
         label="Fill"
         mat-flat-button
+        [disabled]="formGroup.disabled"
+        (click)="prefillForm()"
       >
         Fill
       </button>
       <button
-        (click)="submit()"
-        [disabled]="formGroup.disabled"
         label="Submit"
         mat-flat-button
         type="submit"
+        [disabled]="formGroup.disabled"
+        (click)="submit()"
       >
         Submit
       </button>
@@ -273,15 +273,15 @@
   <h4>Options</h4>
   <div class="checkbox-container">
     <pro-input-checkbox
-      (change)="toggleDisabled($event)"
-      [formControl]="toggleDisabledFormControl"
       class="toggle-fields-checkbox"
       label="Disable Fields"
+      [formControl]="toggleDisabledFormControl"
+      (change)="toggleDisabled($event)"
     ></pro-input-checkbox>
     <pro-input-checkbox
-      [formControl]="toggleHideHintsFormControl"
       class="toggle-hide-hints-checkbox"
       label="Hide Hints"
+      [formControl]="toggleHideHintsFormControl"
     ></pro-input-checkbox>
   </div>
 </section>
@@ -290,8 +290,11 @@
 
 <section class="form-stats">
   <div class="form-values">
-    <h4>Form Value</h4>
-    <textarea [innerHTML]="pretifyJson(formGroup.value)"></textarea>
+    <h4 id="form-value">Form Value</h4>
+    <textarea
+      aria-labelledby="form-value"
+      [innerHTML]="pretifyJson(formGroup.value)"
+    ></textarea>
   </div>
   <div class="form-errors">
     <h4>Form Errors</h4>
@@ -314,8 +317,8 @@
 <ng-template #stateTemplate let-isChecked="isChecked" let-label="label">
   <div class="state">
     <mat-icon
-      [fontIcon]="isChecked ? 'check_box' : 'check_box_outline_blank'"
       aria-hidden="false"
+      [fontIcon]="isChecked ? 'check_box' : 'check_box_outline_blank'"
     ></mat-icon
     >&nbsp;
     <span>{{ label }}</span>

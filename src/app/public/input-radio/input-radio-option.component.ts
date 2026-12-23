@@ -1,16 +1,24 @@
-import { coerceElement } from '@angular/cdk/coercion';
-import { Component, ElementRef, inject, input } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  InputSignal,
+  inject,
+  input,
+} from '@angular/core';
 
+/** One choice of `pro-input-radio`. Its content is the text of the button. */
 @Component({
   selector: 'pro-input-radio-option[value]',
-  template: `<ng-content></ng-content>`,
+  template: `<ng-content />`,
 })
 export class InputRadioOptionComponent<T> {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly elementRef: ElementRef<HTMLElement> =
+    inject<ElementRef<HTMLElement>>(ElementRef);
 
-  public readonly value = input.required<T>();
+  /** What the form control gets when somebody picks this option. */
+  public readonly value: InputSignal<T> = input.required<T>();
 
   public get element(): HTMLElement {
-    return coerceElement(this.elementRef);
+    return this.elementRef.nativeElement;
   }
 }

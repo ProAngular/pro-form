@@ -4,6 +4,7 @@ import { RouterOutlet } from '@angular/router';
 import { FormComponent } from './form/form.component';
 import { BodyComponent, FooterComponent, HeaderComponent } from './layout';
 
+/** The page that shows the example form. */
 @Component({
   selector: 'pro-root',
   imports: [

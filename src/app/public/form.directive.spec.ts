@@ -1,16 +1,15 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+
+import { Mock, MockInstance } from 'vitest';
+
+import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { FormDirective } from './form.directive';
 import { InputCheckboxComponent } from './input-checkbox/input-checkbox.component';
 import { InputComponent } from './input/input.component';
-import { root, select, settle } from './pro-form.testing';
+import { mockScrollIntoView, root, select, settle } from './pro-form.testing';
 
 interface Controls {
   accept: FormControl<boolean | null>;
@@ -22,21 +21,26 @@ interface Controls {
   imports: [InputCheckboxComponent, InputComponent, ReactiveFormsModule],
   template: `
     <form [formGroup]="formGroup">
-      <pro-input label="Name" formControlName="name" />
-      <pro-input-checkbox label="Accept" formControlName="accept" />
+      <pro-input formControlName="name" label="Name" />
+      <pro-input-checkbox formControlName="accept" label="Accept" />
     </form>
   `,
 })
 class TestHostComponent extends FormDirective<Controls> {
-  protected override readonly formGroup = new FormGroup<Controls>({
-    accept: new FormControl<boolean | null>(true),
-    name: new FormControl<string>('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
-  });
+  protected override readonly formGroup: FormGroup<Controls> =
+    new FormGroup<Controls>({
+      accept: new FormControl<boolean | null>(true),
+      name: new FormControl<string>('', {
+        nonNullable: true,
+        validators: [ANGULAR_VALIDATORS.required],
+      }),
+    });
 
-  public readonly controls = this.formGroup.controls;
+  public readonly controls: Controls = this.formGroup.controls;
+
+  public get group(): FormGroup<Controls> {
+    return this.formGroup;
+  }
 
   public resetForm(): void {
     this.reset();
@@ -45,10 +49,6 @@ class TestHostComponent extends FormDirective<Controls> {
   public resetGroup(): void {
     this.formGroup.reset();
   }
-
-  public get group(): FormGroup<Controls> {
-    return this.formGroup;
-  }
 }
 
 @Component({
@@ -56,29 +56,28 @@ class TestHostComponent extends FormDirective<Controls> {
   template: ``,
 })
 class EmptyHostComponent extends FormDirective<Controls> {
-  protected override readonly formGroup = new FormGroup<Controls>({
-    accept: new FormControl<boolean | null>(null),
-    name: new FormControl<string>('', { nonNullable: true }),
-  });
+  protected override readonly formGroup: FormGroup<Controls> =
+    new FormGroup<Controls>({
+      accept: new FormControl<boolean | null>(null),
+      name: new FormControl<string>('', { nonNullable: true }),
+    });
 }
 
-describe('FormDirective', () => {
+/** Uses the directive as it is, which leaves it without a form group. */
+@Component({
+  selector: 'pro-test-groupless-host',
+  hostDirectives: [FormDirective],
+  template: '',
+})
+class GrouplessHostComponent {}
+
+describe('FormDirective', (): void => {
   let fixture: ComponentFixture<TestHostComponent>;
   let host: TestHostComponent;
-  let scrollIntoView: ReturnType<typeof vi.fn>;
-  let original: PropertyDescriptor | undefined;
+  let scrollIntoView: Mock;
 
-  beforeEach(async () => {
-    original = Object.getOwnPropertyDescriptor(
-      Element.prototype,
-      'scrollIntoView',
-    );
-    scrollIntoView = vi.fn();
-    Object.defineProperty(Element.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-      writable: true,
-    });
+  beforeEach(async (): Promise<void> => {
+    scrollIntoView = mockScrollIntoView();
 
     TestBed.configureTestingModule({
       imports: [TestHostComponent, EmptyHostComponent],
@@ -88,31 +87,23 @@ describe('FormDirective', () => {
     await settle(fixture);
   });
 
-  afterEach(() => {
-    if (original) {
-      Object.defineProperty(Element.prototype, 'scrollIntoView', original);
-    } else {
-      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
-    }
+  it('throws when no form group is provided', (): void => {
+    expect((): void => {
+      TestBed.createComponent(GrouplessHostComponent).detectChanges();
+    }).toThrow('You must provide a `FormGroup` to `FormDirective`!');
   });
 
-  it('throws after view init when no form group is provided', () => {
-    const directive = TestBed.runInInjectionContext(
-      () => new FormDirective<Controls>(),
-    );
-    expect(() => directive.ngAfterViewInit()).toThrow(
-      'You must provide a `FormGroup` to `FormDirective`!',
-    );
-  });
-
-  describe('reset', () => {
-    it('leaves a pristine, untouched form alone', () => {
-      const reset = vi.spyOn(host.group, 'reset');
+  describe('reset', (): void => {
+    it('leaves a pristine, untouched form alone', (): void => {
+      const reset: MockInstance<FormGroup<Controls>['reset']> = vi.spyOn(
+        host.group,
+        'reset',
+      );
       host.resetForm();
       expect(reset).not.toHaveBeenCalled();
     });
 
-    it('resets a form the user has changed', async () => {
+    it('resets a form the user has changed', async (): Promise<void> => {
       host.controls.name.setValue('Cody');
       host.controls.name.markAsDirty();
       host.controls.name.markAsTouched();
@@ -128,25 +119,26 @@ describe('FormDirective', () => {
     });
   });
 
-  describe('highlightInvalidControls', () => {
-    it('marks only the invalid controls as touched', () => {
+  describe('highlightInvalidControls', (): void => {
+    it('marks only the invalid controls as touched', (): void => {
       host.highlightInvalidControls();
       expect(host.controls.name.touched).toBe(true);
       expect(host.controls.accept.touched).toBe(false);
     });
 
-    it('throws when the view has no inputs', async () => {
-      const empty = TestBed.createComponent(EmptyHostComponent);
+    it('throws when the view has no inputs', async (): Promise<void> => {
+      const empty: ComponentFixture<EmptyHostComponent> =
+        TestBed.createComponent(EmptyHostComponent);
       await settle(empty);
-      expect(() => empty.componentInstance.highlightInvalidControls()).toThrow(
-        'No inputs available for highlight!',
-      );
+      expect((): void => {
+        empty.componentInstance.highlightInvalidControls();
+      }).toThrow('No inputs available for highlight!');
     });
   });
 
-  describe('scrollToFirstInvalidControl', () => {
-    it('scrolls to the first invalid control and returns its label', () => {
-      const label = host.scrollToFirstInvalidControl();
+  describe('scrollToFirstInvalidControl', (): void => {
+    it('scrolls to the first invalid control and returns its label', (): void => {
+      const label: null | string = host.scrollToFirstInvalidControl();
 
       expect(label).toBe('Name');
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
@@ -159,18 +151,19 @@ describe('FormDirective', () => {
       );
     });
 
-    it('returns null and does not scroll when every control is valid', () => {
+    it('returns null and does not scroll when every control is valid', (): void => {
       host.controls.name.setValue('Cody');
       expect(host.scrollToFirstInvalidControl()).toBeNull();
       expect(scrollIntoView).not.toHaveBeenCalled();
     });
 
-    it('throws when the view has no inputs', async () => {
-      const empty = TestBed.createComponent(EmptyHostComponent);
+    it('throws when the view has no inputs', async (): Promise<void> => {
+      const empty: ComponentFixture<EmptyHostComponent> =
+        TestBed.createComponent(EmptyHostComponent);
       await settle(empty);
-      expect(() =>
-        empty.componentInstance.scrollToFirstInvalidControl(),
-      ).toThrow('No form inputs provided to scroll to!');
+      expect((): void => {
+        empty.componentInstance.scrollToFirstInvalidControl();
+      }).toThrow('No form inputs provided to scroll to!');
     });
   });
 });

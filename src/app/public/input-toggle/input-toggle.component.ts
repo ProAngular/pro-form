@@ -1,13 +1,21 @@
-import { startWith } from 'rxjs';
-
-import { Component, DestroyRef, OnInit, inject, output } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  OutputEmitterRef,
+  inject,
+  output,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
-import { InputDirective } from '../input.directive';
+import { startWith } from 'rxjs';
 
+import { InputDirective } from 'src/app/public/input.directive';
+
+/** A switch that is on or off. */
 @Component({
   selector: 'pro-input-toggle[label]',
   templateUrl: './input-toggle.component.html',
@@ -23,10 +31,10 @@ export class InputToggleComponent
   extends InputDirective<boolean | null>
   implements OnInit
 {
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-  // eslint-disable-next-line @angular-eslint/no-output-native
-  public readonly change = output<boolean>();
+  /** Tells the new state, and the one it starts with. */
+  public readonly change: OutputEmitterRef<boolean> = output<boolean>();
 
   public ngOnInit(): void {
     this.formControl.valueChanges
@@ -34,7 +42,7 @@ export class InputToggleComponent
         startWith(this.formControl.value),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((isChecked) => {
+      .subscribe((isChecked: boolean | null): void => {
         if (this.formControl.disabled) {
           return;
         }

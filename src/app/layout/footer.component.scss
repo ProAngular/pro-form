@@ -2,33 +2,31 @@
 
 :host {
   display: block;
-  margin-top: var.$header-height;
+  margin-block-start: var.$header-height;
 }
 
 footer {
-  align-content: center;
   align-items: center;
-  background-color: #1775d1;
-  color: #ffffff;
+  background-color: var(--color-brand);
+  block-size: 420px;
+  color: var(--color-on-brand);
   display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  height: 420px;
-  justify-content: center;
+  flex-flow: column nowrap;
+  inline-size: 100%;
   overflow: hidden;
+  place-content: center center;
   text-align: center;
-  width: 100%;
 
   a {
-    color: white;
+    color: var(--color-on-brand);
     font-weight: bolder;
 
     &:hover {
-      color: lightgray;
+      color: var(--color-on-brand-hover);
     }
 
     > img {
-      max-width: 200px;
+      max-inline-size: 200px;
     }
   }
 }

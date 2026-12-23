@@ -1,15 +1,18 @@
-@if (formControl) {
-  <mat-form-field [appearance]="appearance()">
+@if (currentControl) {
+  <mat-form-field
+    [appearance]="appearance()"
+    [subscriptSizing]="subscriptSizing()"
+  >
     <mat-label>{{ label() }}</mat-label>
     <input
+      matInput
       [formControl]="formControl"
       [matDatepicker]="datepicker"
       [max]="max()"
       [min]="min()"
       [placeholder]="placeholder() ?? ''"
-      matInput
     />
-    <mat-datepicker-toggle [for]="datepicker" matSuffix />
+    <mat-datepicker-toggle matSuffix [for]="datepicker" />
     <mat-datepicker #datepicker />
     @if (!hideHint()) {
       <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
@@ -20,16 +23,10 @@
           {{ label() }} is required.
         } @else if (formControl.hasError('min')) {
           {{ label() }} must be at least
-          {{
-            $safeNavigationMigration(formControl.errors?.['min'].min)
-              | dateTime: 'MM/dd/yyyy'
-          }}.
+          {{ formControl.errors?.['min'].min | dateTime: 'MM/dd/yyyy' }}.
         } @else if (formControl.hasError('max')) {
           {{ label() }} cannot exceed
-          {{
-            $safeNavigationMigration(formControl.errors?.['max'].max)
-              | dateTime: 'MM/dd/yyyy'
-          }}.
+          {{ formControl.errors?.['max'].max | dateTime: 'MM/dd/yyyy' }}.
         }
       </mat-error>
     }

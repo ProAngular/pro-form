@@ -1,7 +1,11 @@
-@if (formControl) {
-  <mat-form-field [appearance]="appearance()">
+@if (currentControl) {
+  <mat-form-field
+    [appearance]="appearance()"
+    [subscriptSizing]="subscriptSizing()"
+  >
     <mat-label>{{ label() }}</mat-label>
     <input
+      matInput
       [attr.step]="step()"
       [autocomplete]="autocomplete()"
       [formControl]="formControl"
@@ -9,7 +13,6 @@
       [name]="name() || id()"
       [placeholder]="placeholder() || ''"
       [type]="type()"
-      matInput
     />
     @if (!hideHint()) {
       <mat-hint [title]="hint()">{{ hint() }}</mat-hint>

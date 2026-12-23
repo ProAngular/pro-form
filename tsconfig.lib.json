@@ -1,0 +1,12 @@
+{
+  // The library as `.scripts/stage-library.cli.ts` copies it. There are no
+  // `paths`, so an import that is still written as `src/...` stops the build.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "paths": {},
+    "types": []
+  },
+  "include": [".cache/library/**/*.ts"],
+  "references": []
+}

@@ -46,17 +46,6 @@
   </a>
 </p>
 
-<!--
-<p align="center">
-  <a href="https://github.com/ProAngular/pro-form/actions/workflows/on-merge-main-deploy-gpr.yml" target="_blank">
-    <img src="https://github.com/ProAngular/pro-form/actions/workflows/on-merge-main-deploy-gpr.yml/badge.svg" >
-  </a>
-  <a href="https://github.com/ProAngular/pro-form/actions/workflows/on-merge-main-deploy-npmjs.yml" target="_blank">
-    <img src="https://github.com/ProAngular/pro-form/actions/workflows/on-merge-main-deploy-npmjs.yml/badge.svg" >
-  </a>
-</p>
--->
-
 <!---------------------------------------------------------------------------->
 <!---------------------------------------------------------------------------->
 <!---------------------------------------------------------------------------->
@@ -287,6 +276,10 @@ and so on) from code, they're functions now, so call them. The peer ranges are
 listbox from its label. Tests run on Vitest instead of Karma, and Node 24 is
 required to build the library.
 
+In v22.1 the inputs always fill the width of their container. Before, that
+depended on whether there was a `pro-input-dropdown` on the page. If an input is
+too wide, set a width on it or on its container. Your code stays the same.
+
 <p align="right">[ <a href="#index">🔍 Index</a> ]</p>
 
 <!---------------------------------------------------------------------------->
@@ -298,27 +291,31 @@ required to build the library.
 Please submit all issues, and feature requests here:
 [https://github.com/ProAngular/pro-form/issues][url-new-issue]
 
-Contribution:
+To contribute:
 
-1. Clone the repo and create a new branch:
+1. Clone the repository and create a branch from `main`:
 
-- `git clone https://github.com/ProAngular/pro-form.git`
-- `git checkout -b username/feature-or-bug-description`
+   ```sh
+   git clone https://github.com/ProAngular/pro-form.git
+   git switch -c short-description
+   ```
 
-2. Bump up the version of package in `package.json` and `package-lock.json`,
-   commit all changes, push.
+2. Install Node 24.24.0 or a later 24.x, then the npm version of this repository
+   and the dependencies:
 
-- `git add -A`
-- `git commit -m "My commit message"`
-- `git push origin username/feature-or-bug-description`
+   ```sh
+   npm install --global npm@12.2.2
+   npm ci
+   ```
 
-3. Submit code in published PR for review and approval. Add a good description
-   and link any possible user stories or bugs.
+3. Make your change and its tests, and run `npm test`. Git hooks fix and check
+   the files you commit, and run the tests before you push.
+4. [Create a pull request](https://github.com/ProAngular/pro-form/compare) that
+   says what you changed and why, with a link to the issue if there is one.
+5. Wait for the checks to pass and for a review.
 
-- [Create a new pull request](https://github.com/ProAngular/pro-form/compare).
-
-4. Allow CI actions to completely run and verify files.
-5. Add/ping reviewers and await approval.
+[Development](.docs/development.md) has every command and the code style.
+[Releasing](.docs/releasing.md) says how a version gets to npm.
 
 Thank you for any and all contributions!
 

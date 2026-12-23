@@ -1,0 +1,8 @@
+{
+  "*.{html,ts}": [
+    "eslint --fix --max-warnings=0 --no-warn-ignored",
+    "prettier --write"
+  ],
+  "*.{css,scss}": ["stylelint --fix --allow-empty-input", "prettier --write"],
+  "!(*.css|*.html|*.scss|*.ts)": "prettier --write --ignore-unknown"
+}

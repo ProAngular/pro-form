@@ -5,26 +5,28 @@ $margin: 0.5rem;
 
 :host {
   display: block;
-  margin: 2rem 0;
+  margin-block: 2rem;
+  margin-inline: 0;
 }
 
 .form-section {
   display: flex;
   flex-direction: row;
-  width: 100%;
+  inline-size: 100%;
 
   .form-container {
-    flex: 0 0 calc(75% - ($gap/ 2));
-    margin: 0 $margin calc($margin * 2) $margin;
-    max-width: calc(75% - ($gap / 2));
-    width: 100%;
+    flex: 0 0 calc(75% - ($gap / 2));
+    inline-size: 100%;
+    margin-block: 0 calc($margin * 2);
+    margin-inline: $margin;
+    max-inline-size: calc(75% - ($gap / 2));
 
     form {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
+      margin-block-end: 1rem;
       padding: 0;
-      margin-bottom: 1rem;
 
       pro-input,
       pro-input-checkbox,
@@ -33,41 +35,42 @@ $margin: 0.5rem;
       pro-input-dropdown,
       pro-input-radio,
       pro-input-timepicker,
-      pro-input-toggle,
-      pro-loading-input {
-        flex: 0 0 calc(50% - ($gap/ 2));
-        margin: 0 $margin calc($margin * 2) $margin;
-        max-width: calc(50% - ($gap / 2));
-        width: 100%;
+      pro-input-toggle {
+        flex: 0 0 calc(50% - ($gap / 2));
+        inline-size: 100%;
+        margin-block: 0 calc($margin * 2);
+        margin-inline: $margin;
+        max-inline-size: calc(50% - ($gap / 2));
       }
 
       pro-input-textarea {
-        flex: 0 0 calc(100% - ($gap/ 2));
-        margin: 0 $margin calc($margin * 2) $margin;
-        max-width: calc(100% - ($gap / 2));
+        flex: 0 0 calc(100% - ($gap / 2));
+        margin-block: 0 calc($margin * 2);
+        margin-inline: $margin;
+        max-inline-size: calc(100% - ($gap / 2));
       }
     }
 
     .form-buttons > button {
-      margin-right: 0.5rem;
+      margin-inline-end: 0.5rem;
     }
   }
 
   .form-states {
-    flex: 0 0 calc(25% - ($gap/ 2));
-    margin: 0 $margin calc($margin * 2) $margin;
-    max-width: calc(25% - ($gap / 2));
-    width: 100%;
-    border-left: 1px solid var(--mat-sys-outline);
-    padding-left: 1rem;
+    border-inline-start: 1px solid var(--mat-sys-outline);
+    flex: 0 0 calc(25% - ($gap / 2));
+    inline-size: 100%;
+    margin-block: 0 calc($margin * 2);
+    margin-inline: $margin;
+    max-inline-size: calc(25% - ($gap / 2));
+    padding-inline-start: 1rem;
 
     .state {
-      display: flex;
-      margin-bottom: 0.25rem;
-      justify-content: flex-start;
       align-items: center;
-      flex-wrap: nowrap;
-      flex-direction: row;
+      display: flex;
+      flex-flow: row nowrap;
+      justify-content: flex-start;
+      margin-block-end: 0.25rem;
 
       mat-icon:hover {
         cursor: not-allowed;
@@ -77,7 +80,7 @@ $margin: 0.5rem;
 }
 
 hr {
-  margin-top: 2rem;
+  margin-block-start: 2rem;
 }
 
 p {
@@ -86,22 +89,20 @@ p {
 
 .extra-options {
   display: flex;
-  flex-wrap: wrap;
-  flex-direction: column;
+  flex-flow: column wrap;
 
   h4 {
-    margin-bottom: 0.5rem;
+    margin-block-end: 0.5rem;
   }
 
   .checkbox-container {
     display: flex;
-    flex-wrap: wrap;
-    flex-direction: row;
+    flex-flow: row wrap;
 
     .toggle-fields-checkbox,
     .toggle-hide-hints-checkbox {
       display: block;
-      margin-right: 1rem;
+      margin-inline-end: 1rem;
     }
   }
 }
@@ -115,41 +116,42 @@ p {
   $container-height: 320px;
 
   .form-values {
-    flex: 0 0 calc(50% - ($gap/ 2));
-    margin: 0 $margin calc($margin * 2) $margin;
-    max-width: calc(50% - ($gap / 2));
+    flex: 0 0 calc(50% - ($gap / 2));
+    margin-block: 0 calc($margin * 2);
+    margin-inline: $margin;
+    max-inline-size: calc(50% - ($gap / 2));
 
     textarea {
-      height: $container-height;
-      width: 100%;
+      block-size: $container-height;
       border: 1px solid var(--mat-sys-outline);
       font-size: 14px;
+      inline-size: 100%;
     }
   }
 
   .form-errors {
-    flex: 0 0 calc(50% - ($gap/ 2));
-    margin: 0 $margin calc($margin * 2) $margin;
-    max-width: calc(50% - ($gap / 2));
+    flex: 0 0 calc(50% - ($gap / 2));
+    margin-block: 0 calc($margin * 2);
+    margin-inline: $margin;
+    max-inline-size: calc(50% - ($gap / 2));
 
     .dl-container {
-      height: $container-height;
-      width: 100%;
-      overflow: auto;
+      block-size: $container-height;
       border: 1px solid var(--mat-sys-outline);
+      inline-size: 100%;
+      overflow: auto;
 
       dl {
         display: flex;
-        flex-wrap: wrap;
-        flex-direction: row;
-        margin: 0;
+        flex-flow: row wrap;
         font-size: 14px;
+        margin: 0;
 
         dt,
         dd {
-          flex: 0 0 calc(50% - ($gap/ 2));
+          flex: 0 0 calc(50% - ($gap / 2));
           margin: 0;
-          max-width: calc(50% - ($gap / 2));
+          max-inline-size: calc(50% - ($gap / 2));
         }
       }
     }
@@ -166,12 +168,12 @@ p {
     > pro-input-radio,
     > pro-input-textarea,
     > pro-input-timepicker,
-    > pro-input-toggle,
-    > pro-loading-input {
+    > pro-input-toggle {
       flex: 0 0 100%;
-      margin: 0 0 calc($margin * 2) 0;
-      max-width: 100%;
-      width: 100%;
+      inline-size: 100%;
+      margin-block: 0 calc($margin * 2);
+      margin-inline: 0;
+      max-inline-size: 100%;
     }
   }
 
@@ -180,22 +182,22 @@ p {
 
     .form-container,
     .form-states {
-      margin-top: 1rem;
+      border-inline-start: none;
       flex: 0 0 100%;
-      margin: 0 0 calc($margin * 2) 0;
-      max-width: 100%;
-      width: 100%;
+      inline-size: 100%;
+      margin-block: 0 calc($margin * 2);
+      margin-inline: 0;
+      max-inline-size: 100%;
       padding: 0;
-      border-left: none;
     }
 
     .form-states {
-      border-top: 1px solid var(--mat-sys-outline);
-      padding-top: 1rem;
-      margin-top: 2rem;
+      border-block-start: 1px solid var(--mat-sys-outline);
+      margin-block-start: 2rem;
+      padding-block-start: 1rem;
 
       .state {
-        padding-left: 1rem;
+        padding-inline-start: 1rem;
       }
     }
   }
@@ -204,9 +206,10 @@ p {
     .form-errors,
     .form-values {
       flex: 0 0 100%;
-      margin: 0 0 calc($margin * 2) 0;
-      max-width: 100%;
-      width: 100%;
+      inline-size: 100%;
+      margin-block: 0 calc($margin * 2);
+      margin-inline: 0;
+      max-inline-size: 100%;
     }
   }
 }

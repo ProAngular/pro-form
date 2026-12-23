@@ -1,0 +1,15 @@
+/* What the inputs built on a Material form field have in common. */
+
+mat-form-field {
+  inline-size: 100%;
+}
+
+/* No room is kept below the input, so only screen readers get the error. */
+:host(.hide-hint) mat-error {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+}

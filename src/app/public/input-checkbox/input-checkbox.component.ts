@@ -1,9 +1,9 @@
-import { startWith } from 'rxjs';
-
 import {
   Component,
   DestroyRef,
+  InputSignal,
   OnInit,
+  OutputEmitterRef,
   inject,
   input,
   output,
@@ -13,8 +13,11 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 
-import { InputDirective } from '../input.directive';
+import { startWith } from 'rxjs';
 
+import { InputDirective } from 'src/app/public/input.directive';
+
+/** A checkbox for a yes or no. */
 @Component({
   selector: 'pro-input-checkbox[label]',
   templateUrl: './input-checkbox.component.html',
@@ -30,12 +33,15 @@ export class InputCheckboxComponent
   extends InputDirective<boolean | null>
   implements OnInit
 {
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-  public readonly labelPosition = input<'before' | 'after'>('after');
+  /** Tells the new state, and the one it starts with. */
+  public readonly change: OutputEmitterRef<boolean> = output<boolean>();
 
-  // eslint-disable-next-line @angular-eslint/no-output-native
-  public readonly change = output<boolean>();
+  /** The side of the checkbox the label is on. */
+  public readonly labelPosition: InputSignal<'after' | 'before'> = input<
+    'after' | 'before'
+  >('after');
 
   public ngOnInit(): void {
     this.formControl.valueChanges
@@ -43,7 +49,7 @@ export class InputCheckboxComponent
         startWith(this.formControl.value),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((isChecked) => {
+      .subscribe((isChecked: boolean | null): void => {
         if (this.formControl.disabled) {
           return;
         }

@@ -54,8 +54,8 @@ export function isEmptyString(value: unknown): value is '' {
  * Validate that the value is a blank string. A blank string is a string that
  * contains only whitespace characters.
  *
- * @param value
- * @returns
+ * @param value The value to check.
+ * @returns True if the value is a string of only whitespace, false otherwise.
  */
 export function isWhitespaceString(value: unknown): boolean {
   return typeof value === 'string' && value.trim() === '';

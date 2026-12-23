@@ -28,10 +28,11 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss"
-            ],
-            "scripts": []
+            "styles": ["src/styles.scss"],
+            "scripts": [],
+            "stylePreprocessorOptions": {
+              "includePaths": ["src/app/styles"]
+            }
           },
           "configurations": {
             "production": {
@@ -57,6 +58,14 @@
           },
           "defaultConfiguration": "production"
         },
+        "package": {
+          "builder": "@angular/build:library",
+          "options": {
+            "tsConfig": "tsconfig.lib.json",
+            "outputPath": "dist/npm",
+            "compilationMode": "partial"
+          }
+        },
         "serve": {
           "builder": "@angular/build:dev-server",
           "configurations": {
@@ -75,31 +84,21 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": "vitest.config.mjs",
-            "coverageInclude": [
-              "src/app/public/**/*.ts"
-            ],
-            "coverageExclude": [
-              "**/*.spec.ts",
-              "**/*.testing.ts",
-              "**/public.ts"
-            ],
-            "coverageReporters": [
-              "text",
-              "text-summary",
-              "html",
-              "lcov",
-              "json-summary"
-            ]
+            "coverageInclude": ["src/**/*.ts"],
+            "isolate": true,
+            "runnerConfig": "src/vitest.config.ts",
+            "watch": false
           }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
             "lintFilePatterns": [
-              "src/**/*.ts",
-              "src/**/*.html"
-            ]
+              ".scripts/**/*.ts",
+              "src/**/*.html",
+              "src/**/*.ts"
+            ],
+            "maxWarnings": 0
           }
         }
       }
@@ -109,10 +108,7 @@
     "cache": {
       "enabled": true,
       "path": ".cache/angular"
-    },
-    "schematicCollections": [
-      "@angular-eslint/schematics"
-    ]
+    }
   },
   "schematics": {
     "@schematics/angular:component": {
