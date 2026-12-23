@@ -1,15 +1,19 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import { DateTime } from 'luxon';
 
 import {
-  errorText,
-  select,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  queryElement,
+  render,
   settle,
-  typeInto,
-} from 'src/app/public/pro-form.testing';
+  typeText,
+} from 'src/app/testing';
+
 import { CustomValidators } from 'src/app/public/utilities';
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
@@ -27,7 +31,7 @@ import { InputTimepickerComponent } from './input-timepicker.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<DateTime | null> =
     new FormControl<DateTime | null>(null, {
       validators: [
@@ -38,74 +42,100 @@ class TestHostComponent {
     });
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
+async function touch(
+  fixture: ComponentFixture<TestHost>,
+  host: HTMLElement,
+): Promise<void> {
+  queryElement(host, ':scope > button', HTMLButtonElement).click();
+  await settle(fixture);
+}
+
 describe('InputTimepickerComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders the input, the toggle and the hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  async function touch(): Promise<void> {
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
-    await settle(fixture);
-  }
-
-  beforeEach(async (): Promise<void> => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
-  it('renders the input, the toggle and the hint', (): void => {
-    expect(select(fixture, 'input')).not.toBeNull();
-    expect(select(fixture, 'mat-timepicker-toggle button')).not.toBeNull();
-    expect(select(fixture, 'mat-hint').textContent).toContain('Pick a time');
+    expect(queryElement(host, 'input', HTMLElement)).not.toBeNull();
+    expect(
+      queryElement(host, 'mat-timepicker-toggle button', HTMLElement),
+    ).not.toBeNull();
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Pick a time',
+    );
+    expectAccessibleNames(host);
   });
 
   it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue(DateTime.local(2025, 1, 15, 10, 30));
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue(DateTime.local(2025, 1, 15, 10, 30));
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').value).toMatch(/10:30/);
+    expect(queryElement(host, 'input', HTMLInputElement).value).toMatch(
+      /10:30/,
+    );
   });
 
   it('sends user input to the control as a DateTime', async (): Promise<void> => {
-    typeInto(select<HTMLInputElement>(fixture, 'input'), '2:15 PM');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    typeText(queryElement(host, 'input', HTMLInputElement), '2:15 PM');
     await settle(fixture);
 
-    const value: DateTime | null = host.control.value;
+    const value: DateTime | null = component.control.value;
     expect(value).toBeInstanceOf(DateTime);
     expect(value?.hour).toBe(14);
     expect(value?.minute).toBe(15);
   });
 
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.disable();
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(true);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(true);
   });
 
   it('shows the required error after markAsTouched', async (): Promise<void> => {
-    expect(errorText(fixture)).toBeNull();
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    await touch();
-    expect(errorText(fixture)).toBe('Start time is required.');
+    expect(getErrorText(host)).toBeNull();
+
+    await touch(fixture, host);
+    expect(getErrorText(host)).toBe('Start time is required.');
   });
 
   it('shows the min and max errors with a formatted time', async (): Promise<void> => {
-    host.control.setValue(DateTime.local(2025, 1, 15, 8, 0));
-    await touch();
-    expect(errorText(fixture)).toMatch(
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue(DateTime.local(2025, 1, 15, 8, 0));
+    await touch(fixture, host);
+    expect(getErrorText(host)).toMatch(
       /^Start time must be at least 9:00 AM \(.+\)\.$/,
     );
 
-    host.control.setValue(DateTime.local(2025, 1, 15, 18, 0));
-    await touch();
-    expect(errorText(fixture)).toMatch(
+    component.control.setValue(DateTime.local(2025, 1, 15, 18, 0));
+    await touch(fixture, host);
+    expect(getErrorText(host)).toMatch(
       /^Start time cannot exceed 5:00 PM \(.+\)\.$/,
     );
   });
 
-  it('associates the label with the input', (): void => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
-    const label: HTMLLabelElement = select<HTMLLabelElement>(fixture, 'label');
+  it('associates the label with the input', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
+    const label: HTMLLabelElement = queryElement(
+      host,
+      'label',
+      HTMLLabelElement,
+    );
     expect(input.id).not.toBe('');
     expect(label.htmlFor).toBe(input.id);
     expect(label.textContent).toContain('Start time');

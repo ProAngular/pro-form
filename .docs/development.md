@@ -18,6 +18,7 @@ npm ci
 
 - `src/app/public/` is the library. `public.ts` lists what the package exports.
 - The rest of `src/` is the example application. It isn't published.
+- `src/app/testing/` has the helpers for the tests.
 - `.scripts/` has the scripts that set up the hooks and prepare the package, and
   a test that checks the workflows.
 
@@ -61,9 +62,14 @@ ones you notice first:
 - Comments that turn a rule off do nothing. If a rule really has to change,
   change it in `eslint.config.js` and write the reason next to it.
 
-There is one exception now. The checkbox and the toggle have an output called
-`change`, which is also the name of a native event. Applications already listen
-to it, so it keeps its name.
+Two things in the library look like exceptions. Applications already use them,
+so changing them would break those applications:
+
+- The components, directives and pipes keep names such as `InputComponent`, and
+  their files keep the matching names. New parts of the example application
+  don't get such a suffix.
+- The checkbox and the toggle have an output called `change`, which is also the
+  name of a native event.
 
 Pass Angular's own validators on as `ANGULAR_VALIDATORS.required`, not
 `Validators.required`. It's the same function, but the linter knows it's safe to
@@ -71,9 +77,11 @@ pass without its class.
 
 ## Tests
 
-Specs sit next to the code they test. `src/app/public/pro-form.testing.ts` has
-the helpers. Each component also has a check that a screen reader finds a name
-for every control.
+Specs sit next to the code they test. Each test builds what it needs through a
+`setup()` function, so no test depends on another one. `render()` from
+`src/app/testing` puts a component on the page, and `expectAccessibleNames()`
+checks that a screen reader finds a name for every control. Every component has
+that check.
 
 Overriding a component with `TestBed.overrideComponent()` changes its host
 component for the rest of the file, so those tests are in `overrides.spec.ts`.
@@ -88,3 +96,7 @@ another package. It would leave `src/app/public/...` in the published files,
 where nobody can resolve it. So `npm run build:package` first copies the library
 to `.cache/library/` with relative imports and builds that copy. It stops when
 the library imports something from outside its own folder.
+
+The published `package.json` starts as a copy of the one in the root. The last
+step of the build removes the settings from it that only matter here, such as
+the npm version.

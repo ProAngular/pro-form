@@ -16,13 +16,12 @@ export default defineConfig({
         // A list of providers and an empty list of routes. The build uses them.
         'src/app/app.config.ts',
         'src/app/app.routes.ts',
-        // Helpers for the tests, and the tests themselves.
-        'src/**/*.testing.ts',
-        'src/**/*.spec.ts',
         // Settings without logic.
         'src/vitest.config.ts',
+        // The tests themselves.
+        'src/**/*.spec.ts',
       ],
-      reporter: ['text', 'html', 'lcovonly'],
+      reporter: ['text-summary', 'html', 'lcovonly'],
       reportsDirectory: 'coverage/app',
       thresholds: { 100: true },
     },

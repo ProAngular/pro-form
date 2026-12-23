@@ -1,5 +1,4 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import {
   FormControl,
   ReactiveFormsModule,
@@ -7,12 +6,15 @@ import {
 } from '@angular/forms';
 
 import {
-  errorText,
-  root,
-  select,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  queryElement,
+  render,
   settle,
-  typeInto,
-} from 'src/app/public/pro-form.testing';
+  typeText,
+} from 'src/app/testing';
+
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputComponent } from './input.component';
@@ -30,66 +32,79 @@ import { InputComponent } from './input.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<string> = new FormControl<string>('', {
     nonNullable: true,
     validators: [ANGULAR_VALIDATORS.required],
   });
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
 describe('InputComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders a matInput with the configured type and hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  beforeEach(async (): Promise<void> => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
-  it('renders a matInput with the configured type and hint', (): void => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
     expect(input.type).toBe('email');
-    expect(select(fixture, 'mat-hint').textContent).toContain('Your full name');
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Your full name',
+    );
+    expectAccessibleNames(host);
   });
 
   it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue('Cody');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue('Cody');
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').value).toBe('Cody');
+    expect(queryElement(host, 'input', HTMLInputElement).value).toBe('Cody');
   });
 
-  it('sends user input to the control', (): void => {
-    typeInto(select<HTMLInputElement>(fixture, 'input'), 'Tolene');
-    expect(host.control.value).toBe('Tolene');
+  it('sends user input to the control', async (): Promise<void> => {
+    const { component, host }: Rendered<TestHost> = await setup();
+
+    typeText(queryElement(host, 'input', HTMLInputElement), 'Tolene');
+    expect(component.control.value).toBe('Tolene');
   });
 
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
-    await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(true);
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    host.control.enable();
+    component.control.disable();
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(false);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(true);
+
+    component.control.enable();
+    await settle(fixture);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(false);
   });
 
   it('shows the required error only after the control is touched', async (): Promise<void> => {
-    expect(errorText(fixture)).toBeNull();
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Name is required.');
+    expect(getErrorText(host)).toBe('Name is required.');
   });
 
   it('shows the email error for an invalid address', async (): Promise<void> => {
-    host.control.addValidators(ANGULAR_VALIDATORS.email);
-    host.control.setValue('not-an-email');
-    host.control.markAsTouched();
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.addValidators(ANGULAR_VALIDATORS.email);
+    component.control.setValue('not-an-email');
+    component.control.markAsTouched();
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Name must be a valid email address.');
+    expect(getErrorText(host)).toBe('Name must be a valid email address.');
   });
 
   it.each([
@@ -115,25 +130,43 @@ describe('InputComponent', (): void => {
       errors: ValidationErrors,
       expected: string,
     ): Promise<void> => {
-      host.control.setErrors(errors);
-      host.control.markAsTouched();
+      const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+      component.control.setErrors(errors);
+      component.control.markAsTouched();
       await settle(fixture);
 
-      expect(errorText(fixture)).toBe(expected);
+      expect(getErrorText(host)).toBe(expected);
     },
   );
 
-  it('associates the label with the input', (): void => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
-    const label: HTMLLabelElement = select<HTMLLabelElement>(fixture, 'label');
+  it('associates the label with the input', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
+    const label: HTMLLabelElement = queryElement(
+      host,
+      'label',
+      HTMLLabelElement,
+    );
     expect(input.id).not.toBe('');
     expect(label.htmlFor).toBe(input.id);
     expect(label.textContent).toContain('Name');
   });
 
-  it('uses the id as the name when no name is given', (): void => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
+  it('uses the id as the name when no name is given', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
     expect(input.name).toBe(input.id);
-    expect(root(fixture).querySelector('pro-input')).not.toBeNull();
+    expect(host.querySelector('pro-input')).not.toBeNull();
   });
 });

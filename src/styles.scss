@@ -1,4 +1,34 @@
-@use 'app/styles/html';
-@use 'app/styles/body';
-@use 'app/styles/headers';
-@use 'app/styles/material';
+@use 'theme' as theme;
+@use 'tokens' as tokens;
+
+html {
+  block-size: 100%;
+}
+
+body {
+  background-color: var(--color-background);
+  block-size: 100%;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+h2,
+h3,
+h4 {
+  font-weight: 600;
+}
+
+h2 {
+  font-size: var(--type-heading);
+}
+
+h3 {
+  font-size: var(--type-subheading);
+}
+
+h4 {
+  font-size: var(--type-body);
+}

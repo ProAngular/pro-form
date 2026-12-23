@@ -4,5 +4,5 @@
     "types": []
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "src/**/*.testing.ts", "src/vitest.config.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/app/testing/**", "src/vitest.config.ts"]
 }

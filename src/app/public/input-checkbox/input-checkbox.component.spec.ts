@@ -1,13 +1,15 @@
 import { Component, Signal, viewChild } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import {
-  errorText,
-  namelessControls,
-  select,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  queryElement,
+  render,
   settle,
-} from 'src/app/public/pro-form.testing';
+} from 'src/app/testing';
+
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputCheckboxComponent } from './input-checkbox.component';
@@ -20,7 +22,7 @@ import { InputCheckboxComponent } from './input-checkbox.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly checkbox: Signal<InputCheckboxComponent> = viewChild.required(
     InputCheckboxComponent,
   );
@@ -32,112 +34,132 @@ class TestHostComponent {
   });
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
 describe('InputCheckboxComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders the label with a required marker', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  beforeEach(async (): Promise<void> => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
-  it('renders the label with a required marker', (): void => {
-    expect(select(fixture, 'mat-checkbox').textContent).toContain('Accept*');
+    expect(
+      queryElement(host, 'mat-checkbox', HTMLElement).textContent,
+    ).toContain('Accept*');
+    expectAccessibleNames(host);
   });
 
   it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue(true);
-    await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').checked).toBe(true);
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    host.control.setValue(false);
+    component.control.setValue(true);
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').checked).toBe(false);
+    expect(queryElement(host, 'input', HTMLInputElement).checked).toBe(true);
+
+    component.control.setValue(false);
+    await settle(fixture);
+    expect(queryElement(host, 'input', HTMLInputElement).checked).toBe(false);
   });
 
   it('sends user input to the control and emits change', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
     const emitted: boolean[] = [];
-    host.checkbox().change.subscribe((value: boolean): void => {
+    component.checkbox().change.subscribe((value: boolean): void => {
       emitted.push(value);
     });
 
-    select<HTMLInputElement>(fixture, 'input').click();
+    queryElement(host, 'input', HTMLInputElement).click();
     await settle(fixture);
 
-    expect(host.control.value).toBe(true);
-    expect(host.control.valid).toBe(true);
+    expect(component.control.value).toBe(true);
+    expect(component.control.valid).toBe(true);
     expect(emitted).toEqual([true]);
   });
 
   it('resets an unchecked required checkbox to null', async (): Promise<void> => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
     input.click();
     await settle(fixture);
     input.click();
     await settle(fixture);
 
-    expect(host.control.value).toBeNull();
-    expect(host.control.invalid).toBe(true);
+    expect(component.control.value).toBeNull();
+    expect(component.control.invalid).toBe(true);
   });
 
   it('keeps false as the value when it is optional', async (): Promise<void> => {
+    const { component, fixture }: Rendered<TestHost> = await setup();
+
     const emitted: boolean[] = [];
-    host.checkbox().change.subscribe((value: boolean): void => {
+    component.checkbox().change.subscribe((value: boolean): void => {
       emitted.push(value);
     });
-    host.control.removeValidators(ANGULAR_VALIDATORS.required);
+    component.control.removeValidators(ANGULAR_VALIDATORS.required);
 
-    host.control.setValue(true);
-    host.control.setValue(false);
+    component.control.setValue(true);
+    component.control.setValue(false);
     await settle(fixture);
 
-    expect(host.control.value).toBe(false);
-    expect(host.control.valid).toBe(true);
+    expect(component.control.value).toBe(false);
+    expect(component.control.valid).toBe(true);
     expect(emitted).toEqual([true, false]);
   });
 
-  it('emits nothing while it is disabled', (): void => {
+  it('emits nothing while it is disabled', async (): Promise<void> => {
+    const { component }: Rendered<TestHost> = await setup();
+
     const emitted: boolean[] = [];
-    host.checkbox().change.subscribe((value: boolean): void => {
+    component.checkbox().change.subscribe((value: boolean): void => {
       emitted.push(value);
     });
 
-    host.control.disable();
-    host.control.setValue(true);
+    component.control.disable();
+    component.control.setValue(true);
 
     expect(emitted).toEqual([]);
   });
 
-  it('has a name for screen readers', (): void => {
-    expect(namelessControls(fixture)).toEqual([]);
-  });
-
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
-    await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(true);
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    host.control.enable();
+    component.control.disable();
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(false);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(true);
+
+    component.control.enable();
+    await settle(fixture);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(false);
   });
 
   it('shows the required error after markAsTouched', async (): Promise<void> => {
-    expect(host.control.invalid).toBe(true);
-    expect(errorText(fixture)).toBeNull();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(component.control.invalid).toBe(true);
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Accept is required.');
+    expect(getErrorText(host)).toBe('Accept is required.');
   });
 
-  it('associates the label with the checkbox', (): void => {
-    const input: HTMLInputElement = select<HTMLInputElement>(fixture, 'input');
-    const label: HTMLLabelElement = select<HTMLLabelElement>(
-      fixture,
+  it('associates the label with the checkbox', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
+    const label: HTMLLabelElement = queryElement(
+      host,
       'mat-checkbox label',
+      HTMLLabelElement,
     );
     expect(input.id).not.toBe('');
     expect(label.htmlFor).toBe(input.id);

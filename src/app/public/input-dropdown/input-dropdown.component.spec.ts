@@ -4,12 +4,15 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatSelectModule } from '@angular/material/select';
 
 import {
-  errorText,
-  namelessControls,
-  select,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  getText,
+  queryElement,
+  render,
   settle,
-  textOf,
-} from 'src/app/public/pro-form.testing';
+} from 'src/app/testing';
+
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputDropdownOptionGroupComponent } from './input-dropdown-option-group.component';
@@ -43,7 +46,7 @@ import { InputDropdownComponent } from './input-dropdown.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<null | string> = new FormControl<
     null | string
   >(null, {
@@ -66,7 +69,7 @@ class TestHostComponent {
     </pro-input-dropdown>
   `,
 })
-class MultipleHostComponent {
+class MultipleHost {
   public readonly control: FormControl<string[]> = new FormControl<string[]>(
     [],
     {
@@ -78,7 +81,7 @@ class MultipleHostComponent {
 
 function optionByText(text: string): HTMLElement {
   const option: HTMLElement | undefined = overlayOptions().find(
-    (element: HTMLElement): boolean => textOf(element) === text,
+    (element: HTMLElement): boolean => getText(element) === text,
   );
   if (!option) {
     throw new Error(`No option with the text "${text}".`);
@@ -108,10 +111,10 @@ function overlayOptions(): readonly HTMLElement[] {
     </mat-select>
   `,
 })
-class SummaryDropdownComponent extends InputDropdownComponent<unknown> {
+class SummaryDropdown extends InputDropdownComponent<unknown> {
   public get summary(): readonly string[] {
     return this.selectedOptions.map(
-      (option: InputDropdownOptionComponent): string => textOf(option.element),
+      (option: InputDropdownOptionComponent): string => getText(option.element),
     );
   }
 }
@@ -122,7 +125,7 @@ class SummaryDropdownComponent extends InputDropdownComponent<unknown> {
     InputDropdownOptionComponent,
     InputDropdownOptionGroupComponent,
     ReactiveFormsModule,
-    SummaryDropdownComponent,
+    SummaryDropdown,
   ],
   template: `
     <pro-test-summary
@@ -140,43 +143,46 @@ class SummaryDropdownComponent extends InputDropdownComponent<unknown> {
     </pro-test-summary>
   `,
 })
-class SummaryHostComponent {
+class SummaryHost {
   public readonly control: FormControl<unknown> = new FormControl<unknown>(
     null,
   );
-  public readonly dropdown: Signal<SummaryDropdownComponent> =
-    viewChild.required(SummaryDropdownComponent);
+  public readonly dropdown: Signal<SummaryDropdown> =
+    viewChild.required(SummaryDropdown);
   public multiple: boolean = false;
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
 describe('InputDropdownComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders the select and the hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  beforeEach(async (): Promise<void> => {
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
-  it('renders the select and the hint', (): void => {
-    expect(select(fixture, 'mat-select')).not.toBeNull();
-    expect(select(fixture, 'mat-hint').textContent).toContain('Pick a fruit');
-  });
-
-  it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue('lemon');
-    await settle(fixture);
-    expect(select(fixture, '.mat-mdc-select-value').textContent).toContain(
-      'Lemon',
+    expect(queryElement(host, 'mat-select', HTMLElement)).not.toBeNull();
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Pick a fruit',
     );
   });
 
+  it('shows a value written to the control', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue('lemon');
+    await settle(fixture);
+    expect(
+      queryElement(host, '.mat-mdc-select-value', HTMLElement).textContent,
+    ).toContain('Lemon');
+  });
+
   it('lists options and option groups when opened', async (): Promise<void> => {
-    select(fixture, '.mat-mdc-select-trigger').click();
+    const { fixture, host }: Rendered<TestHost> = await setup();
+
+    queryElement(host, '.mat-mdc-select-trigger', HTMLElement).click();
     await settle(fixture);
 
-    expect(overlayOptions().map(textOf)).toEqual(['Apple', 'Pear', 'Lemon']);
+    expect(overlayOptions().map(getText)).toEqual(['Apple', 'Pear', 'Lemon']);
     expect(document.querySelector('mat-optgroup')?.textContent ?? '').toContain(
       'Citrus',
     );
@@ -184,64 +190,81 @@ describe('InputDropdownComponent', (): void => {
   });
 
   it('sends the chosen option to the control', async (): Promise<void> => {
-    select(fixture, '.mat-mdc-select-trigger').click();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    queryElement(host, '.mat-mdc-select-trigger', HTMLElement).click();
     await settle(fixture);
     optionByText('Lemon').click();
     await settle(fixture);
 
-    expect(host.control.value).toBe('lemon');
+    expect(component.control.value).toBe('lemon');
   });
 
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
-    await settle(fixture);
-    expect(select(fixture, 'mat-select').getAttribute('aria-disabled')).toBe(
-      'true',
-    );
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    host.control.enable();
+    component.control.disable();
     await settle(fixture);
-    expect(select(fixture, 'mat-select').getAttribute('aria-disabled')).toBe(
-      'false',
-    );
+    expect(
+      queryElement(host, 'mat-select', HTMLElement).getAttribute(
+        'aria-disabled',
+      ),
+    ).toBe('true');
+
+    component.control.enable();
+    await settle(fixture);
+    expect(
+      queryElement(host, 'mat-select', HTMLElement).getAttribute(
+        'aria-disabled',
+      ),
+    ).toBe('false');
   });
 
   it('shows the required error after markAsTouched', async (): Promise<void> => {
-    expect(errorText(fixture)).toBeNull();
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Fruit is required.');
+    expect(getErrorText(host)).toBe('Fruit is required.');
   });
 
-  it('labels the select with the floating label', (): void => {
-    const label: HTMLLabelElement = select<HTMLLabelElement>(fixture, 'label');
-    const labelledBy: null | string = select(
-      fixture,
+  it('labels the select with the floating label', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const label: HTMLLabelElement = queryElement(
+      host,
+      'label',
+      HTMLLabelElement,
+    );
+    const labelledBy: null | string = queryElement(
+      host,
       'mat-select',
+      HTMLElement,
     ).getAttribute('aria-labelledby');
     expect(label.textContent).toContain('Fruit');
     expect(label.id).not.toBe('');
     expect(labelledBy).toContain(label.id);
-    expect(namelessControls(fixture)).toEqual([]);
+    expectAccessibleNames(host);
   });
 });
 
+function setupMultiple(): Promise<Rendered<MultipleHost>> {
+  return render(MultipleHost);
+}
+
 describe('InputDropdownComponent with multiple selection', (): void => {
-  let fixture: ComponentFixture<MultipleHostComponent>;
-  let host: MultipleHostComponent;
-
-  beforeEach(async (): Promise<void> => {
-    fixture = TestBed.createComponent(MultipleHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
   it('shows every selected option', async (): Promise<void> => {
-    host.control.setValue(['apple', 'lemon']);
+    const { component, fixture, host }: Rendered<MultipleHost> =
+      await setupMultiple();
+
+    component.control.setValue(['apple', 'lemon']);
     await settle(fixture);
 
-    const text: string = textOf(select(fixture, '.mat-mdc-select-value'));
+    const text: string = getText(
+      queryElement(host, '.mat-mdc-select-value', HTMLElement),
+    );
     expect(text).toContain('Apple');
     expect(text).toContain('Lemon');
   });
@@ -253,11 +276,14 @@ describe('InputDropdownComponent with multiple selection', (): void => {
   ])(
     'checks how many options are selected: %j',
     async (value: string[], expected: null | string): Promise<void> => {
-      host.control.setValue(value);
-      host.control.markAsTouched();
+      const { component, fixture, host }: Rendered<MultipleHost> =
+        await setupMultiple();
+
+      component.control.setValue(value);
+      component.control.markAsTouched();
       await settle(fixture);
 
-      expect(errorText(fixture)).toBe(expected);
+      expect(getErrorText(host)).toBe(expected);
     },
   );
 });
@@ -276,14 +302,14 @@ describe('InputDropdownComponent when it is extended', (): void => {
       value: null | string | string[],
       expected: readonly string[],
     ): Promise<void> => {
-      const fixture: ComponentFixture<SummaryHostComponent> =
-        TestBed.createComponent(SummaryHostComponent);
-      const host: SummaryHostComponent = fixture.componentInstance;
-      host.multiple = multiple;
-      host.control.setValue(value);
+      const fixture: ComponentFixture<SummaryHost> =
+        TestBed.createComponent(SummaryHost);
+      const component: SummaryHost = fixture.componentInstance;
+      component.multiple = multiple;
+      component.control.setValue(value);
       await settle(fixture);
 
-      expect(host.dropdown().summary).toEqual(expected);
+      expect(component.dropdown().summary).toEqual(expected);
     },
   );
 });

@@ -11,37 +11,32 @@ import { dirname, join } from 'node:path';
 
 import { type StageLibraryOptions, stageLibrary } from './stage-library.ts';
 
-describe('stageLibrary', (): void => {
-  let options: StageLibraryOptions;
+/** Creates a project with the given files, which goes away after the test. */
+function setup(files: Record<string, string>): StageLibraryOptions {
+  const directory: string = mkdtempSync(join(tmpdir(), 'stage-library-'));
+  onTestFinished((): void => {
+    rmSync(directory, { force: true, recursive: true });
+  });
 
-  function read(file: string): string {
-    return readFileSync(join(options.directory, 'staged', file), 'utf8');
-  }
-
-  function write(file: string, content: string): void {
-    const path: string = join(options.directory, file);
+  for (const [file, content] of Object.entries(files)) {
+    const path: string = join(directory, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, content);
   }
 
-  beforeEach((): void => {
-    options = {
-      directory: mkdtempSync(join(tmpdir(), 'stage-library-')),
-      source: 'src/lib',
-      target: 'staged',
-    };
-  });
+  return { directory, source: 'src/lib', target: 'staged' };
+}
 
-  afterEach((): void => {
-    rmSync(options.directory, { force: true, recursive: true });
-  });
+function read(options: StageLibraryOptions, file: string): string {
+  return readFileSync(join(options.directory, 'staged', file), 'utf8');
+}
 
+describe('stageLibrary', (): void => {
   it('makes the imports of the library relative', (): void => {
-    write('src/lib/types.ts', 'export type A = 1;\n');
-    write('src/lib/public.ts', "export type { A } from 'src/lib/types';\n");
-    write(
-      'src/lib/input/input.ts',
-      [
+    const options: StageLibraryOptions = setup({
+      'src/lib/types.ts': 'export type A = 1;\n',
+      'src/lib/public.ts': "export type { A } from 'src/lib/types';\n",
+      'src/lib/input/input.ts': [
         "import { signal } from '@angular/core';",
         "import { A } from 'src/lib/types';",
         "import 'src/lib/input/side-effect';",
@@ -49,12 +44,14 @@ describe('stageLibrary', (): void => {
         'const lazy = import("src/lib/types");',
         '',
       ].join('\n'),
-    );
+    });
 
     stageLibrary(options);
 
-    expect(read('public.ts')).toBe("export type { A } from './types';\n");
-    expect(read('input/input.ts')).toBe(
+    expect(read(options, 'public.ts')).toBe(
+      "export type { A } from './types';\n",
+    );
+    expect(read(options, 'input/input.ts')).toBe(
       [
         "import { signal } from '@angular/core';",
         "import { A } from '../types';",
@@ -67,26 +64,26 @@ describe('stageLibrary', (): void => {
   });
 
   it('copies the templates and styles, but not the tests', (): void => {
-    write('src/lib/input.html', '<p>src/lib/types</p>\n');
-    write('src/lib/styles/_field.scss', 'p { margin: 0; }\n');
-    write('src/lib/input.spec.ts', '');
-    write('src/lib/input.testing.ts', '');
+    const options: StageLibraryOptions = setup({
+      'src/lib/input.html': '<p>src/lib/types</p>\n',
+      'src/lib/styles/_field.scss': 'p { margin: 0; }\n',
+      'src/lib/input.spec.ts': '',
+    });
 
     stageLibrary(options);
 
-    expect(read('input.html')).toBe('<p>src/lib/types</p>\n');
-    expect(read('styles/_field.scss')).toBe('p { margin: 0; }\n');
+    expect(read(options, 'input.html')).toBe('<p>src/lib/types</p>\n');
+    expect(read(options, 'styles/_field.scss')).toBe('p { margin: 0; }\n');
     expect(existsSync(join(options.directory, 'staged/input.spec.ts'))).toBe(
-      false,
-    );
-    expect(existsSync(join(options.directory, 'staged/input.testing.ts'))).toBe(
       false,
     );
   });
 
   it('removes what an earlier run left behind', (): void => {
-    write('src/lib/public.ts', '');
-    write('staged/old.ts', '');
+    const options: StageLibraryOptions = setup({
+      'src/lib/public.ts': '',
+      'staged/old.ts': '',
+    });
 
     stageLibrary(options);
 
@@ -94,7 +91,9 @@ describe('stageLibrary', (): void => {
   });
 
   it('refuses an import from outside the library', (): void => {
-    write('src/lib/public.ts', "import { X } from 'src/library/x';\n");
+    const options: StageLibraryOptions = setup({
+      'src/lib/public.ts': "import { X } from 'src/library/x';\n",
+    });
 
     expect((): void => {
       stageLibrary(options);

@@ -7,9 +7,6 @@ import {
 } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 
-/** Specs and their helpers stay out of the package. */
-const TEST_FILE: RegExp = /\.(?:spec|testing)\.ts$/;
-
 /** The path in quotes in `from '...'`, `import '...'` and `import('...')`. */
 const IMPORT_PATH: RegExp =
   /(\b(?:from|import)\s*\(?\s*)(['"])(src\/[^'"]+)\2/g;
@@ -57,8 +54,9 @@ export function stageLibrary(options: StageLibraryOptions): void {
   const target: string = join(options.directory, options.target);
 
   rmSync(target, { force: true, recursive: true });
+  // Specs stay out of the package.
   cpSync(source, target, {
-    filter: (path: string): boolean => !TEST_FILE.test(path),
+    filter: (path: string): boolean => !path.endsWith('.spec.ts'),
     recursive: true,
   });
 

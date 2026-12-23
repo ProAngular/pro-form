@@ -2,18 +2,49 @@
   "name": "@proangular/pro-form",
   "version": "22.0.0",
   "description": "A predefined set of reactive and reusable form input components based on Angular Material.",
-  "author": "Pro Angular <webmaster@proangular.com>",
+  "keywords": [
+    "angular",
+    "custom",
+    "form",
+    "forms",
+    "input",
+    "inputs",
+    "material",
+    "ngx",
+    "pro",
+    "pro-form"
+  ],
   "homepage": "https://www.proangular.com",
-  "private": false,
-  "type": "module",
-  "engines": {
-    "node": ">=24.24.0 <25",
-    "npm": ">=12.2.2 <13"
+  "bugs": {
+    "url": "https://github.com/ProAngular/pro-form/issues"
   },
-  "packageManager": "npm@12.2.2",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ProAngular/pro-form.git"
+  },
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/proangular"
+  },
+  "license": "MIT",
+  "author": "Pro Angular <webmaster@proangular.com>",
+  "contributors": [
+    {
+      "name": "Cody Tolene",
+      "email": "webmaster@codytolene.com",
+      "url": "https://www.codytolene.com"
+    }
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./.cache/library/public.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "ng build",
-    "build:package": "tsx --tsconfig .scripts/tsconfig.json .scripts/stage-library.cli.ts && ng run pro-form:package",
+    "build:package": "tsx --tsconfig .scripts/tsconfig.json .scripts/stage-library.cli.ts && ng run pro-form:package && tsx --tsconfig .scripts/tsconfig.json .scripts/clean-manifest.cli.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "ng lint",
@@ -37,6 +68,11 @@
     "update:packages:run": "ncu -u",
     "watch": "ng build --watch --configuration development"
   },
+  "engines": {
+    "node": ">=24.24.0 <25",
+    "npm": ">=12.2.2 <13"
+  },
+  "packageManager": "npm@12.2.2",
   "peerDependencies": {
     "@angular/cdk": ">=22 <23",
     "@angular/common": ">=22 <23",
@@ -82,47 +118,21 @@
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   },
-  "contributors": [
-    {
-      "name": "Cody Tolene",
-      "email": "webmaster@codytolene.com",
-      "url": "https://www.codytolene.com"
-    }
-  ],
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/ProAngular/pro-form.git"
-  },
-  "keywords": [
-    "pro",
-    "angular",
-    "material",
-    "form",
-    "forms",
-    "input",
-    "inputs",
-    "custom",
-    "pro-form",
-    "ngx"
-  ],
-  "bugs": {
-    "url": "https://github.com/ProAngular/pro-form/issues"
-  },
-  "funding": {
-    "type": "github",
-    "url": "https://github.com/sponsors/proangular"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
-  "exports": {
-    ".": "./.cache/library/public.ts"
-  },
   "allowScripts": {
-    "esbuild@0.28.2": true,
     "@parcel/watcher@2.6.0": true,
+    "esbuild@0.28.2": true,
     "lmdb@3.5.9": true,
     "msgpackr-extract@3.0.7": true
+  },
+  "lint-staged": {
+    "*.{html,ts}": [
+      "eslint --fix --max-warnings=0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{css,scss}": [
+      "stylelint --fix --allow-empty-input",
+      "prettier --write"
+    ],
+    "!(*.css|*.html|*.scss|*.ts)": "prettier --write --ignore-unknown"
   }
 }

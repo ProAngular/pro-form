@@ -1,15 +1,17 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
-  errorText,
-  namelessControls,
-  select,
-  selectAll,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  getText,
+  queryElement,
+  queryElements,
+  render,
   settle,
-  textOf,
-} from 'src/app/public/pro-form.testing';
+} from 'src/app/testing';
+
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputChipComponent } from './input-chip.component';
@@ -26,7 +28,7 @@ import { InputChipsComponent } from './input-chips.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<null | string> = new FormControl<
     null | string
   >(null, {
@@ -45,7 +47,7 @@ class TestHostComponent {
     </pro-input-chips>
   `,
 })
-class MultipleHostComponent {
+class MultipleHost {
   public readonly control: FormControl<readonly string[]> = new FormControl<
     readonly string[]
   >([], {
@@ -54,63 +56,76 @@ class MultipleHostComponent {
   });
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
+function chips(host: HTMLElement): readonly HTMLElement[] {
+  return queryElements(host, 'mat-chip-option', HTMLElement);
+}
+
 describe('InputChipsComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders one chip per pro-input-chip with its text', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  function chips(): readonly HTMLElement[] {
-    return selectAll(fixture, 'mat-chip-option');
-  }
-
-  beforeEach(async (): Promise<void> => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
-  it('renders one chip per pro-input-chip with its text', (): void => {
-    expect(chips().map(textOf)).toEqual(['Alpha', 'Beta']);
+    expect(chips(host).map(getText)).toEqual(['Alpha', 'Beta']);
+    expectAccessibleNames(host);
   });
 
   it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue('beta');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue('beta');
     await settle(fixture);
     expect(
-      chips().map((chip: HTMLElement): boolean =>
+      chips(host).map((chip: HTMLElement): boolean =>
         chip.classList.contains('mdc-evolution-chip--selected'),
       ),
     ).toEqual([false, true]);
   });
 
   it('sends user input to the control', async (): Promise<void> => {
-    select(fixture, 'mat-chip-option .mat-mdc-chip-action').click();
-    await settle(fixture);
-    expect(host.control.value).toBe('alpha');
-  });
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-  it('has a name for screen readers', (): void => {
-    expect(namelessControls(fixture)).toEqual([]);
+    queryElement(
+      host,
+      'mat-chip-option .mat-mdc-chip-action',
+      HTMLElement,
+    ).click();
+    await settle(fixture);
+    expect(component.control.value).toBe('alpha');
   });
 
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.disable();
     await settle(fixture);
     expect(
-      select(fixture, 'mat-chip-listbox').getAttribute('aria-disabled'),
+      queryElement(host, 'mat-chip-listbox', HTMLElement).getAttribute(
+        'aria-disabled',
+      ),
     ).toBe('true');
   });
 
   it('shows the required error after markAsTouched', async (): Promise<void> => {
-    expect(errorText(fixture)).toBeNull();
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Tags is required.');
+    expect(getErrorText(host)).toBe('Tags is required.');
   });
 
-  it('names the listbox after the label', (): void => {
-    const listbox: HTMLElement = select(fixture, 'mat-chip-listbox');
+  it('names the listbox after the label', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const listbox: HTMLElement = queryElement(
+      host,
+      'mat-chip-listbox',
+      HTMLElement,
+    );
     expect(listbox.getAttribute('role')).toBe('listbox');
     expect(listbox.getAttribute('aria-label')).toBe('Tags');
   });
@@ -127,18 +142,19 @@ describe('InputChipsComponent with multiple selection', (): void => {
       value: readonly string[],
       expected: null | string,
     ): Promise<void> => {
-      const fixture: ComponentFixture<MultipleHostComponent> =
-        TestBed.createComponent(MultipleHostComponent);
-      const control: FormControl<readonly string[]> =
-        fixture.componentInstance.control;
+      const { component, fixture, host }: Rendered<MultipleHost> =
+        await render(MultipleHost);
+      const control: FormControl<readonly string[]> = component.control;
       control.setValue(value);
       control.markAsTouched();
       await settle(fixture);
 
       expect(
-        selectAll(fixture, '.mdc-evolution-chip--selected').map(textOf),
+        queryElements(host, '.mdc-evolution-chip--selected', HTMLElement).map(
+          getText,
+        ),
       ).toHaveLength(value.length);
-      expect(errorText(fixture)).toBe(expected);
+      expect(getErrorText(host)).toBe(expected);
     },
   );
 });

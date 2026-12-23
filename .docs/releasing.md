@@ -25,12 +25,12 @@ The major version matches the Angular major, so `22.x.x` goes with Angular 22.
 
 The workflow signs in to npm through
 [trusted publishing](https://docs.npmjs.com/trusted-publishers), so the
-repository stores no npm token. npm trusts one workflow file by its name. When
-the file gets another name, change it on npm too, or the next release can't
-publish:
+repository stores no npm token. npm trusts one workflow file by its name, which
+is `on-merge-main-deploy-npmjs.yml`. Before you rename that file, tell npm the
+new name, or the next release can't publish:
 
 ```sh
-npm trust github @proangular/pro-form --repo ProAngular/pro-form --file release.yml --allow-publish
+npm trust github @proangular/pro-form --repo ProAngular/pro-form --file new-name.yml --allow-publish
 ```
 
 GitHub Packages needs no setup. The workflow uses its own token there.

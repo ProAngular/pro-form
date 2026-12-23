@@ -1,0 +1,30 @@
+:host {
+  display: block;
+  margin-block-start: var(--header-height);
+}
+
+footer {
+  align-items: center;
+  background-color: var(--color-brand);
+  block-size: 420px;
+  color: var(--color-on-brand);
+  display: flex;
+  flex-flow: column nowrap;
+  inline-size: 100%;
+  overflow: hidden;
+  place-content: center center;
+  text-align: center;
+
+  a {
+    color: var(--color-on-brand);
+    font-weight: bolder;
+
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    > img {
+      max-inline-size: 200px;
+    }
+  }
+}

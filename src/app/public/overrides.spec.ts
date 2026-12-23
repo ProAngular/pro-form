@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+
+import { Rendered, getText, queryElement, render } from 'src/app/testing';
 
 import { FormDirective } from './form.directive';
 import { InputChipComponent } from './input-chips/input-chip.component';
@@ -10,7 +12,6 @@ import { InputDropdownOptionComponent } from './input-dropdown/input-dropdown-op
 import { InputDropdownComponent } from './input-dropdown/input-dropdown.component';
 import { InputRadioOptionComponent } from './input-radio/input-radio-option.component';
 import { InputRadioComponent } from './input-radio/input-radio.component';
-import { select, settle, textOf } from './pro-form.testing';
 
 interface Controls {
   choice: FormControl<string>;
@@ -45,7 +46,7 @@ interface Controls {
     </pro-input-radio>
   `,
 })
-class TestHostComponent extends FormDirective<Controls> {
+class TestHost extends FormDirective<Controls> {
   protected override readonly formGroup: FormGroup<Controls> =
     new FormGroup<Controls>({
       choice: new FormControl<string>('', { nonNullable: true }),
@@ -72,13 +73,17 @@ describe('the package in the specs of an application', (): void => {
       .overrideComponent(InputRadioComponent, {
         set: { template: 'No radio' },
       });
-    const fixture: ComponentFixture<TestHostComponent> =
-      TestBed.createComponent(TestHostComponent);
-    await settle(fixture);
+    const { component, host }: Rendered<TestHost> = await render(TestHost);
 
-    expect(textOf(select(fixture, 'pro-input-chips'))).toBe('No chips');
-    expect(textOf(select(fixture, 'pro-input-dropdown'))).toBe('No dropdown');
-    expect(textOf(select(fixture, 'pro-input-radio'))).toBe('No radio');
-    expect(fixture.componentInstance.scrollToFirstInvalidControl()).toBeNull();
+    expect(getText(queryElement(host, 'pro-input-chips', HTMLElement))).toBe(
+      'No chips',
+    );
+    expect(getText(queryElement(host, 'pro-input-dropdown', HTMLElement))).toBe(
+      'No dropdown',
+    );
+    expect(getText(queryElement(host, 'pro-input-radio', HTMLElement))).toBe(
+      'No radio',
+    );
+    expect(component.scrollToFirstInvalidControl()).toBeNull();
   });
 });

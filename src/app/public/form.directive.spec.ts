@@ -1,15 +1,22 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 
 import { Mock, MockInstance } from 'vitest';
+
+import {
+  Rendered,
+  mockScrollIntoView,
+  queryElement,
+  render,
+  settle,
+} from 'src/app/testing';
 
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { FormDirective } from './form.directive';
 import { InputCheckboxComponent } from './input-checkbox/input-checkbox.component';
 import { InputComponent } from './input/input.component';
-import { mockScrollIntoView, root, select, settle } from './pro-form.testing';
 
 interface Controls {
   accept: FormControl<boolean | null>;
@@ -26,7 +33,7 @@ interface Controls {
     </form>
   `,
 })
-class TestHostComponent extends FormDirective<Controls> {
+class TestHost extends FormDirective<Controls> {
   protected override readonly formGroup: FormGroup<Controls> =
     new FormGroup<Controls>({
       accept: new FormControl<boolean | null>(true),
@@ -55,7 +62,7 @@ class TestHostComponent extends FormDirective<Controls> {
   selector: 'pro-test-empty-host',
   template: ``,
 })
-class EmptyHostComponent extends FormDirective<Controls> {
+class EmptyHost extends FormDirective<Controls> {
   protected override readonly formGroup: FormGroup<Controls> =
     new FormGroup<Controls>({
       accept: new FormControl<boolean | null>(null),
@@ -69,76 +76,78 @@ class EmptyHostComponent extends FormDirective<Controls> {
   hostDirectives: [FormDirective],
   template: '',
 })
-class GrouplessHostComponent {}
+class GrouplessHost {}
+
+interface FormSetup extends Rendered<TestHost> {
+  readonly scrollIntoView: Mock;
+}
+
+async function setup(): Promise<FormSetup> {
+  const scrollIntoView: Mock = mockScrollIntoView();
+
+  return { ...(await render(TestHost)), scrollIntoView };
+}
 
 describe('FormDirective', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
-  let scrollIntoView: Mock;
-
-  beforeEach(async (): Promise<void> => {
-    scrollIntoView = mockScrollIntoView();
-
-    TestBed.configureTestingModule({
-      imports: [TestHostComponent, EmptyHostComponent],
-    });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
-  });
-
   it('throws when no form group is provided', (): void => {
     expect((): void => {
-      TestBed.createComponent(GrouplessHostComponent).detectChanges();
+      TestBed.createComponent(GrouplessHost).detectChanges();
     }).toThrow('You must provide a `FormGroup` to `FormDirective`!');
   });
 
   describe('reset', (): void => {
-    it('leaves a pristine, untouched form alone', (): void => {
+    it('leaves a pristine, untouched form alone', async (): Promise<void> => {
+      const { component }: FormSetup = await setup();
+
       const reset: MockInstance<FormGroup<Controls>['reset']> = vi.spyOn(
-        host.group,
+        component.group,
         'reset',
       );
-      host.resetForm();
+      component.resetForm();
       expect(reset).not.toHaveBeenCalled();
     });
 
     it('resets a form the user has changed', async (): Promise<void> => {
-      host.controls.name.setValue('Cody');
-      host.controls.name.markAsDirty();
-      host.controls.name.markAsTouched();
+      const { component, fixture, host }: FormSetup = await setup();
+
+      component.controls.name.setValue('Cody');
+      component.controls.name.markAsDirty();
+      component.controls.name.markAsTouched();
       await settle(fixture);
 
-      host.resetForm();
+      component.resetForm();
       await settle(fixture);
 
-      expect(host.controls.name.value).toBe('');
-      expect(host.group.pristine).toBe(true);
-      expect(host.group.untouched).toBe(true);
-      expect(select<HTMLInputElement>(fixture, 'input').value).toBe('');
+      expect(component.controls.name.value).toBe('');
+      expect(component.group.pristine).toBe(true);
+      expect(component.group.untouched).toBe(true);
+      expect(queryElement(host, 'input', HTMLInputElement).value).toBe('');
     });
   });
 
   describe('highlightInvalidControls', (): void => {
-    it('marks only the invalid controls as touched', (): void => {
-      host.highlightInvalidControls();
-      expect(host.controls.name.touched).toBe(true);
-      expect(host.controls.accept.touched).toBe(false);
+    it('marks only the invalid controls as touched', async (): Promise<void> => {
+      const { component }: FormSetup = await setup();
+
+      component.highlightInvalidControls();
+      expect(component.controls.name.touched).toBe(true);
+      expect(component.controls.accept.touched).toBe(false);
     });
 
     it('throws when the view has no inputs', async (): Promise<void> => {
-      const empty: ComponentFixture<EmptyHostComponent> =
-        TestBed.createComponent(EmptyHostComponent);
-      await settle(empty);
+      const { component }: Rendered<EmptyHost> = await render(EmptyHost);
+
       expect((): void => {
-        empty.componentInstance.highlightInvalidControls();
+        component.highlightInvalidControls();
       }).toThrow('No inputs available for highlight!');
     });
   });
 
   describe('scrollToFirstInvalidControl', (): void => {
-    it('scrolls to the first invalid control and returns its label', (): void => {
-      const label: null | string = host.scrollToFirstInvalidControl();
+    it('scrolls to the first invalid control and returns its label', async (): Promise<void> => {
+      const { component, host, scrollIntoView }: FormSetup = await setup();
+
+      const label: null | string = component.scrollToFirstInvalidControl();
 
       expect(label).toBe('Name');
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
@@ -147,22 +156,23 @@ describe('FormDirective', (): void => {
         block: 'center',
       });
       expect(scrollIntoView.mock.contexts[0]).toBe(
-        root(fixture).querySelector('pro-input'),
+        host.querySelector('pro-input'),
       );
     });
 
-    it('returns null and does not scroll when every control is valid', (): void => {
-      host.controls.name.setValue('Cody');
-      expect(host.scrollToFirstInvalidControl()).toBeNull();
+    it('returns null and does not scroll when every control is valid', async (): Promise<void> => {
+      const { component, scrollIntoView }: FormSetup = await setup();
+
+      component.controls.name.setValue('Cody');
+      expect(component.scrollToFirstInvalidControl()).toBeNull();
       expect(scrollIntoView).not.toHaveBeenCalled();
     });
 
     it('throws when the view has no inputs', async (): Promise<void> => {
-      const empty: ComponentFixture<EmptyHostComponent> =
-        TestBed.createComponent(EmptyHostComponent);
-      await settle(empty);
+      const { component }: Rendered<EmptyHost> = await render(EmptyHost);
+
       expect((): void => {
-        empty.componentInstance.scrollToFirstInvalidControl();
+        component.scrollToFirstInvalidControl();
       }).toThrow('No form inputs provided to scroll to!');
     });
   });

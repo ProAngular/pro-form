@@ -1,16 +1,17 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import {
-  errorText,
-  namelessControls,
-  root,
-  select,
-  selectAll,
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  getText,
+  queryElement,
+  queryElements,
+  render,
   settle,
-  textOf,
-} from 'src/app/public/pro-form.testing';
+} from 'src/app/testing';
+
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputRadioOptionComponent } from './input-radio-option.component';
@@ -31,7 +32,7 @@ import { InputRadioComponent } from './input-radio.component';
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<null | string> = new FormControl<
     null | string
   >(null, {
@@ -39,87 +40,98 @@ class TestHostComponent {
   });
 }
 
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
+function radios(host: HTMLElement): readonly HTMLInputElement[] {
+  return queryElements(host, 'input', HTMLInputElement);
+}
+
 describe('InputRadioComponent', (): void => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+  it('renders one radio button per option with its text', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  function radios(): readonly HTMLInputElement[] {
-    return selectAll<HTMLInputElement>(fixture, 'input');
-  }
-
-  beforeEach(async (): Promise<void> => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
+    expect(radios(host)).toHaveLength(2);
+    expect(
+      queryElements(host, 'mat-radio-button', HTMLElement).map(getText),
+    ).toEqual(['Free', 'Pro']);
+    expectAccessibleNames(host);
   });
 
-  it('renders one radio button per option with its text', (): void => {
-    expect(radios()).toHaveLength(2);
-    expect(selectAll(fixture, 'mat-radio-button').map(textOf)).toEqual([
-      'Free',
-      'Pro',
-    ]);
-  });
+  it('shows the label with a required marker and the hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
 
-  it('shows the label with a required marker and the hint', (): void => {
-    expect(select(fixture, 'mat-label').textContent).toContain('Plan*');
-    expect(select(fixture, 'mat-hint').textContent).toContain('Pick one');
+    expect(queryElement(host, 'mat-label', HTMLElement).textContent).toContain(
+      'Plan*',
+    );
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Pick one',
+    );
   });
 
   it('shows a value written to the control', async (): Promise<void> => {
-    host.control.setValue('pro');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue('pro');
     await settle(fixture);
     expect(
-      radios().map((radio: HTMLInputElement): boolean => radio.checked),
+      radios(host).map((radio: HTMLInputElement): boolean => radio.checked),
     ).toEqual([false, true]);
   });
 
   it('sends user input to the control', async (): Promise<void> => {
-    radios()[0]?.click();
-    await settle(fixture);
-    expect(host.control.value).toBe('free');
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    radios()[1]?.click();
+    radios(host)[0]?.click();
     await settle(fixture);
-    expect(host.control.value).toBe('pro');
-  });
+    expect(component.control.value).toBe('free');
 
-  it('has a name for screen readers', (): void => {
-    expect(namelessControls(fixture)).toEqual([]);
+    radios(host)[1]?.click();
+    await settle(fixture);
+    expect(component.control.value).toBe('pro');
   });
 
   it('applies the disabled state', async (): Promise<void> => {
-    host.control.disable();
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.disable();
     await settle(fixture);
     expect(
-      radios().every((radio: HTMLInputElement): boolean => radio.disabled),
+      radios(host).every((radio: HTMLInputElement): boolean => radio.disabled),
     ).toBe(true);
 
-    host.control.enable();
+    component.control.enable();
     await settle(fixture);
     expect(
-      radios().some((radio: HTMLInputElement): boolean => radio.disabled),
+      radios(host).some((radio: HTMLInputElement): boolean => radio.disabled),
     ).toBe(false);
   });
 
   it('shows the required error after markAsTouched', async (): Promise<void> => {
-    expect(errorText(fixture)).toBeNull();
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Plan is required.');
+    expect(getErrorText(host)).toBe('Plan is required.');
   });
 
-  it('names the radio group after the label and links each radio to its text', (): void => {
-    const group: HTMLElement = select(fixture, 'mat-radio-group');
+  it('names the radio group after the label and links each radio to its text', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const group: HTMLElement = queryElement(
+      host,
+      'mat-radio-group',
+      HTMLElement,
+    );
     expect(group.getAttribute('role')).toBe('radiogroup');
     expect(group.getAttribute('aria-label')).toBe('Plan radio group');
 
-    for (const radio of radios()) {
-      const label: HTMLLabelElement | null = root(
-        fixture,
-      ).querySelector<HTMLLabelElement>(`label[for="${radio.id}"]`);
+    for (const radio of radios(host)) {
+      const label: HTMLLabelElement | null =
+        host.querySelector<HTMLLabelElement>(`label[for="${radio.id}"]`);
       expect(label).not.toBeNull();
     }
   });

@@ -2,13 +2,12 @@ import {
   Component,
   Directive,
   Signal,
-  Type,
   WritableSignal,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestBed } from '@angular/core/testing';
 import {
   AbstractControl,
   FormControl,
@@ -19,20 +18,25 @@ import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 
 import { Mock } from 'vitest';
 
+import {
+  Rendered,
+  expectAccessibleNames,
+  mockScrollIntoView,
+  queryElement,
+  queryElements,
+  render,
+  settle,
+} from 'src/app/testing';
+
 import { InputDatepickerComponent } from './input-datepicker/input-datepicker.component';
 import { InputDropdownComponent } from './input-dropdown/input-dropdown.component';
 import { InputTextareaComponent } from './input-textarea/input-textarea.component';
 import { InputTimepickerComponent } from './input-timepicker/input-timepicker.component';
 import { InputDirective } from './input.directive';
 import { InputComponent } from './input/input.component';
-import {
-  mockScrollIntoView,
-  namelessControls,
-  root,
-  select,
-  selectAll,
-  settle,
-} from './pro-form.testing';
+
+/** Marks a field that keeps no space for a hint. */
+const DYNAMIC: string = '.mat-mdc-form-field-subscript-dynamic-size';
 
 /** Stands for an `NgControl` that is still waiting for its form control. */
 class WaitingControl extends NgControl {
@@ -59,7 +63,7 @@ class WaitingDirective {}
   providers: [[InputDirective]],
   template: '',
 })
-class BaseHostComponent {
+class BaseHost {
   public readonly base: InputDirective<string> =
     inject<InputDirective<string>>(InputDirective);
 }
@@ -107,7 +111,7 @@ class BaseHostComponent {
     />
   `,
 })
-class TestHostComponent {
+class TestHost {
   public readonly control: FormControl<null> = new FormControl<null>(null);
   public readonly hideHint: WritableSignal<boolean> = signal<boolean>(false);
   public readonly input: Signal<InputComponent> =
@@ -132,33 +136,28 @@ class TestHostComponent {
     <pro-input-timepicker label="Time" proTestWaiting />
   `,
 })
-class WaitingHostComponent {
+class WaitingHost {
   public readonly input: Signal<InputComponent> =
     viewChild.required(InputComponent);
 }
 
+function setupBase(): BaseHost {
+  return TestBed.createComponent(BaseHost).componentInstance;
+}
+
 describe('InputDirective', (): void => {
-  async function create<T>(component: Type<T>): Promise<ComponentFixture<T>> {
-    const fixture: ComponentFixture<T> = TestBed.createComponent(component);
-    await settle(fixture);
-
-    return fixture;
-  }
-
   describe('without an NgControl', (): void => {
-    let base: InputDirective<string>;
-
-    beforeEach((): void => {
-      base = TestBed.createComponent(BaseHostComponent).componentInstance.base;
-    });
-
     it('asks for one when the form control is read', (): void => {
+      const { base }: BaseHost = setupBase();
+
       expect((): unknown => base.formControl).toThrow(
         'Input requires a NgControl to be provided.',
       );
     });
 
     it('has callbacks that do nothing', (): void => {
+      const { base }: BaseHost = setupBase();
+
       expect((): void => {
         base.ngDoCheck();
         base.onChange('');
@@ -169,76 +168,79 @@ describe('InputDirective', (): void => {
   });
 
   describe('while the form control is missing', (): void => {
-    let fixture: ComponentFixture<WaitingHostComponent>;
+    it('shows every input as loading', async (): Promise<void> => {
+      const { host }: Rendered<WaitingHost> = await render(WaitingHost);
 
-    beforeEach(async (): Promise<void> => {
-      fixture = await create(WaitingHostComponent);
-    });
-
-    it('shows every input as loading', (): void => {
-      expect(selectAll(fixture, 'pro-input-loading')).toHaveLength(5);
-      expect(root(fixture).querySelector('mat-label')).toBeNull();
-    });
-
-    it('names the input in the error', (): void => {
       expect(
-        (): unknown => fixture.componentInstance.input().formControl,
-      ).toThrow(`Input "Name" doesn't have a form control!`);
+        queryElements(host, 'pro-input-loading', HTMLElement),
+      ).toHaveLength(5);
+      expect(host.querySelector('mat-label')).toBeNull();
+    });
+
+    it('names the input in the error', async (): Promise<void> => {
+      const { component }: Rendered<WaitingHost> = await render(WaitingHost);
+
+      expect((): unknown => component.input().formControl).toThrow(
+        `Input "Name" doesn't have a form control!`,
+      );
     });
   });
 
   describe('with a form control', (): void => {
-    let fixture: ComponentFixture<TestHostComponent>;
-    let host: TestHostComponent;
+    it('shows the hints and keeps the space for them', async (): Promise<void> => {
+      const { host }: Rendered<TestHost> = await render(TestHost);
 
-    beforeEach(async (): Promise<void> => {
-      fixture = await create(TestHostComponent);
-      host = fixture.componentInstance;
-    });
-
-    it('gives every control a name for screen readers', (): void => {
-      expect(namelessControls(fixture)).toEqual([]);
-    });
-
-    it('shows the hints and keeps the space for them', (): void => {
-      expect(selectAll(fixture, 'mat-hint')).toHaveLength(5);
-      expect(selectAll(fixture, DYNAMIC)).toHaveLength(0);
+      expect(queryElements(host, 'mat-hint', HTMLElement)).toHaveLength(5);
+      expect(queryElements(host, DYNAMIC, HTMLElement)).toHaveLength(0);
+      expectAccessibleNames(host);
     });
 
     it('takes the hints and the space for them away', async (): Promise<void> => {
-      host.hideHint.set(true);
+      const { component, fixture, host }: Rendered<TestHost> =
+        await render(TestHost);
+
+      component.hideHint.set(true);
       await settle(fixture);
 
-      expect(selectAll(fixture, 'mat-hint')).toHaveLength(0);
-      expect(selectAll(fixture, '.hide-hint')).toHaveLength(5);
-      expect(selectAll(fixture, DYNAMIC)).toHaveLength(5);
+      expect(queryElements(host, 'mat-hint', HTMLElement)).toHaveLength(0);
+      expect(queryElements(host, '.hide-hint', HTMLElement)).toHaveLength(5);
+      expect(queryElements(host, DYNAMIC, HTMLElement)).toHaveLength(5);
     });
 
     it('shows that a parent touched the control', async (): Promise<void> => {
-      host.control.setErrors({ required: true });
-      host.control.markAsTouched();
+      const { component, fixture, host }: Rendered<TestHost> =
+        await render(TestHost);
+
+      component.control.setErrors({ required: true });
+      component.control.markAsTouched();
       await fixture.whenStable();
 
-      expect(selectAll(fixture, 'mat-error')).toHaveLength(5);
+      expect(queryElements(host, 'mat-error', HTMLElement)).toHaveLength(5);
     });
 
-    it('is only required with the validator of Angular', (): void => {
-      expect(host.input().isRequired).toBe(false);
+    it('is only required with the validator of Angular', async (): Promise<void> => {
+      const { component }: Rendered<TestHost> = await render(TestHost);
+
+      expect(component.input().isRequired).toBe(false);
     });
 
-    it('scrolls smoothly unless told otherwise', (): void => {
+    it('scrolls smoothly unless told otherwise', async (): Promise<void> => {
+      const { component, host }: Rendered<TestHost> = await render(TestHost);
+
       const scrollIntoView: Mock = mockScrollIntoView();
 
-      host.input().scrollIntoView(undefined);
+      component.input().scrollIntoView(undefined);
       expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'smooth' });
 
-      host.input().scrollIntoView({ behavior: 'instant', block: 'center' });
+      component
+        .input()
+        .scrollIntoView({ behavior: 'instant', block: 'center' });
       expect(scrollIntoView).toHaveBeenLastCalledWith({
         behavior: 'instant',
         block: 'center',
       });
       expect(scrollIntoView.mock.contexts[0]).toBe(
-        select(fixture, 'pro-input'),
+        queryElement(host, 'pro-input', HTMLElement),
       );
     });
   });
@@ -253,8 +255,8 @@ describe('InputDirective', (): void => {
       ],
     });
 
-    expect(selectAll(await create(TestHostComponent), DYNAMIC)).toHaveLength(5);
+    const { host }: Rendered<TestHost> = await render(TestHost);
+
+    expect(queryElements(host, DYNAMIC, HTMLElement)).toHaveLength(5);
   });
 });
-
-const DYNAMIC: string = '.mat-mdc-form-field-subscript-dynamic-size';

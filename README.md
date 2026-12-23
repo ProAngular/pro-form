@@ -361,6 +361,6 @@ Cody Tolene
   https://raw.githubusercontent.com/ProAngular/pro-form/refs/heads/main/.github/images/ng-icons/info.svg
 [url-demo]: https://www.ProAngular.com/demos/pro-form
 [url-example-form-code]:
-  https://github.com/ProAngular/pro-form/blob/main/src/app/form/form.component.html
+  https://github.com/ProAngular/pro-form/blob/main/src/app/components/example-form/example-form.html
 [url-new-issue]: https://github.com/ProAngular/pro-form/issues
 [url-node-js]: https://nodejs.org/

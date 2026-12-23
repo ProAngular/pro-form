@@ -1,0 +1,21 @@
+@use '@angular/material' as mat;
+@use 'colors' as colors;
+
+// `light-dark()` follows `color-scheme`, so a token switches with the theme of
+// the system. The tokens of Angular Material do the same.
+:root {
+  --color-background: light-dark(#{colors.$white}, #{colors.$slate-900});
+  --color-brand: light-dark(#{colors.$blue-600}, #{colors.$blue-600});
+  --color-on-brand: light-dark(#{colors.$white}, #{colors.$white});
+  --color-text: light-dark(#{colors.$black}, #{colors.$slate-50});
+
+  color-scheme: light dark;
+
+  @include mat.theme(
+    (
+      color: mat.$blue-palette,
+      typography: Roboto,
+      density: 0,
+    )
+  );
+}
