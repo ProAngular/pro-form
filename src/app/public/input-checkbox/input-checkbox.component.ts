@@ -1,20 +1,23 @@
-import { startWith } from 'rxjs';
-
 import {
   Component,
   DestroyRef,
+  InputSignal,
   OnInit,
+  OutputEmitterRef,
   inject,
   input,
   output,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 
-import { InputDirective } from '../input.directive';
+import { Observable, startWith, switchMap } from 'rxjs';
 
+import { InputDirective } from 'src/app/public/input.directive';
+
+/** A checkbox for a yes or no. */
 @Component({
   selector: 'pro-input-checkbox[label]',
   templateUrl: './input-checkbox.component.html',
@@ -30,29 +33,33 @@ export class InputCheckboxComponent
   extends InputDirective<boolean | null>
   implements OnInit
 {
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-  public readonly labelPosition = input<'before' | 'after'>('after');
+  /** Tells the new state, and the one it starts with. */
+  public readonly change: OutputEmitterRef<boolean> = output<boolean>();
 
-  // eslint-disable-next-line @angular-eslint/no-output-native
-  public readonly change = output<boolean>();
+  /** The side of the checkbox the label is on. */
+  public readonly labelPosition: InputSignal<'after' | 'before'> = input<
+    'after' | 'before'
+  >('after');
 
   public ngOnInit(): void {
-    this.formControl.valueChanges
+    this.controlChanges
       .pipe(
-        startWith(this.formControl.value),
+        switchMap(
+          (control: FormControl<boolean | null>): Observable<boolean | null> =>
+            control.valueChanges.pipe(startWith(control.value)),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((isChecked) => {
+      .subscribe((isChecked: boolean | null): void => {
         if (this.formControl.disabled) {
           return;
         }
 
+        // `Validators.required` takes `false` for an answer, but not `null`.
         if (this.isRequired && !isChecked) {
-          this.formControl.setErrors({ required: true }, { emitEvent: false });
           this.formControl.setValue(null, { emitEvent: false });
-        } else if (this.isRequired && isChecked) {
-          this.formControl.setErrors(null);
         }
 
         if (isChecked !== null) {

@@ -1,5 +1,8 @@
-@if (formControl) {
-  <mat-form-field [appearance]="appearance()">
+@if (currentControl) {
+  <mat-form-field
+    [appearance]="appearance()"
+    [subscriptSizing]="subscriptSizing()"
+  >
     <mat-label>{{ label() }}</mat-label>
     <mat-select
       [compareWith]="compareWith()"
@@ -8,22 +11,24 @@
       [placeholder]="placeholder() || ''"
     >
       @for (option of options(); track option) {
-        <mat-option [disabled]="option.disabled" [value]="option.value">{{
-          option.element.textContent
+        @let choice = option.choice();
+        <mat-option [disabled]="choice.disabled" [value]="choice.value">{{
+          choice.text
         }}</mat-option>
       }
       @for (optionGroup of optionGroups(); track optionGroup) {
         <mat-optgroup [label]="optionGroup.label()">
           @for (option of optionGroup.options(); track option) {
-            <mat-option [disabled]="option.disabled" [value]="option.value">{{
-              option.element.textContent
+            @let choice = option.choice();
+            <mat-option [disabled]="choice.disabled" [value]="choice.value">{{
+              choice.text
             }}</mat-option>
           }
         </mat-optgroup>
       }
     </mat-select>
     @if (!hideHint()) {
-      <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
+      <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
     }
     @if (formControl.invalid && formControl.touched) {
       <mat-error>
@@ -35,6 +40,8 @@
         } @else if (formControl.hasError('minlength')) {
           {{ label() }} must have at least
           {{ formControl.errors?.['minlength'].requiredLength }} selections.
+        } @else {
+          {{ label() }} is invalid.
         }
       </mat-error>
     }

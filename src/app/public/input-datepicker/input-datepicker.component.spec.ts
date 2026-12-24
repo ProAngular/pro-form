@@ -1,112 +1,188 @@
+import { Component } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+
 import { DateTime } from 'luxon';
 
-import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  queryElement,
+  render,
+  settle,
+  typeText,
+} from 'src/app/testing';
 
-import { errorText, select, settle, typeInto } from '../pro-form.testing';
-import { CustomValidators } from '../utilities';
+import { CustomValidators } from 'src/app/public/utilities';
+import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
+
 import { InputDatepickerComponent } from './input-datepicker.component';
 
-const shortDate = (value: DateTime): string =>
-  value.toLocaleString(DateTime.DATE_SHORT);
+function shortDate(value: DateTime): string {
+  return value.toLocaleString(DateTime.DATE_SHORT);
+}
 
 @Component({
   selector: 'pro-test-host',
   imports: [InputDatepickerComponent, ReactiveFormsModule],
   template: `
     <pro-input-datepicker
-      label="Start"
       hint="Pick a day"
+      label="Start"
       [formControl]="control"
     />
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
-  public readonly control = new FormControl<DateTime | null>(null, {
-    validators: [
-      Validators.required,
-      CustomValidators.minDateTime(DateTime.local(2025, 1, 1)),
-      CustomValidators.maxDateTime(DateTime.local(2025, 12, 31)),
-    ],
-  });
+class TestHost {
+  public readonly control: FormControl<DateTime | null> =
+    new FormControl<DateTime | null>(null, {
+      validators: [
+        ANGULAR_VALIDATORS.required,
+        CustomValidators.minDateTime(DateTime.local(2025, 1, 1)),
+        CustomValidators.maxDateTime(DateTime.local(2025, 12, 31)),
+      ],
+    });
 }
 
-describe('InputDatepickerComponent', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+@Component({
+  selector: 'pro-test-limited-host',
+  imports: [InputDatepickerComponent, ReactiveFormsModule],
+  template: `
+    <pro-input-datepicker
+      label="Start"
+      [formControl]="control"
+      [max]="max"
+      [min]="min"
+    />
+  `,
+})
+class LimitedHost {
+  public readonly control: FormControl<DateTime | null> =
+    new FormControl<DateTime | null>(null);
 
-  beforeEach(async () => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
+  protected readonly max: DateTime = DateTime.local(2025, 12, 31);
+  protected readonly min: DateTime = DateTime.local(2025, 1, 1);
+}
+
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
+
+describe('InputDatepickerComponent', (): void => {
+  it('renders the input, the toggle and the hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    expect(queryElement(host, 'input', HTMLElement)).not.toBeNull();
+    expect(
+      queryElement(host, 'mat-datepicker-toggle button', HTMLElement),
+    ).not.toBeNull();
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Pick a day',
+    );
+    expectAccessibleNames(host);
   });
 
-  it('renders the input, the toggle and the hint', () => {
-    expect(select(fixture, 'input')).not.toBeNull();
-    expect(select(fixture, 'mat-datepicker-toggle button')).not.toBeNull();
-    expect(select(fixture, 'mat-hint').textContent).toContain('Pick a day');
-  });
+  it('shows a value written to the control', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-  it('shows a value written to the control', async () => {
-    const date = DateTime.local(2025, 1, 15);
-    host.control.setValue(date);
+    const date: DateTime = DateTime.local(2025, 1, 15);
+    component.control.setValue(date);
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').value).toBe(
+    expect(queryElement(host, 'input', HTMLInputElement).value).toBe(
       shortDate(date),
     );
   });
 
-  it('sends user input to the control as a DateTime', async () => {
-    const date = DateTime.local(2025, 2, 20);
-    typeInto(select<HTMLInputElement>(fixture, 'input'), shortDate(date));
+  it('sends user input to the control as a DateTime', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    const date: DateTime = DateTime.local(2025, 2, 20);
+    typeText(queryElement(host, 'input', HTMLInputElement), shortDate(date));
     await settle(fixture);
 
-    const value = host.control.value;
+    const value: DateTime | null = component.control.value;
     expect(value).toBeInstanceOf(DateTime);
     expect(value?.toISODate()).toBe('2025-02-20');
   });
 
-  it('opens the calendar from the toggle', async () => {
-    select<HTMLButtonElement>(fixture, 'mat-datepicker-toggle button').click();
+  it('opens the calendar from the toggle', async (): Promise<void> => {
+    const { fixture, host }: Rendered<TestHost> = await setup();
+
+    queryElement(
+      host,
+      'mat-datepicker-toggle button',
+      HTMLButtonElement,
+    ).click();
     await settle(fixture);
     expect(document.querySelector('mat-calendar')).not.toBeNull();
   });
 
-  it('applies the disabled state', async () => {
-    host.control.disable();
+  it('applies the disabled state', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.disable();
     await settle(fixture);
-    expect(select<HTMLInputElement>(fixture, 'input').disabled).toBe(true);
+    expect(queryElement(host, 'input', HTMLInputElement).disabled).toBe(true);
   });
 
-  it('shows the required error after markAsTouched', async () => {
-    expect(errorText(fixture)).toBeNull();
+  it('shows the required error after markAsTouched', async (): Promise<void> => {
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Start is required.');
+    expect(getErrorText(host)).toBe('Start is required.');
   });
 
-  it('shows the min and max errors with a formatted date', async () => {
-    host.control.setValue(DateTime.local(2024, 6, 1));
-    host.control.markAsTouched();
-    await settle(fixture);
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
-    await settle(fixture);
-    expect(errorText(fixture)).toBe('Start must be at least 01/01/2025.');
+  it('shows the min and max errors with a formatted date', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-    host.control.setValue(DateTime.local(2026, 6, 1));
+    component.control.setValue(DateTime.local(2024, 6, 1));
+    component.control.markAsTouched();
     await settle(fixture);
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Start cannot exceed 12/31/2025.');
+    expect(getErrorText(host)).toBe('Start must be at least 01/01/2025.');
+
+    component.control.setValue(DateTime.local(2026, 6, 1));
+    await settle(fixture);
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
+    await settle(fixture);
+    expect(getErrorText(host)).toBe('Start cannot exceed 12/31/2025.');
   });
 
-  it('associates the label with the input', () => {
-    const input = select<HTMLInputElement>(fixture, 'input');
-    const label = select<HTMLLabelElement>(fixture, 'label');
+  it.each([
+    ['6/1/2024', /^Start must be at least 01\/01\/2025\.$/],
+    ['6/1/2026', /^Start cannot exceed 12\/31\/2025\.$/],
+    ['no date', /^Start is invalid\.$/],
+  ])(
+    'explains what is wrong with %s when it only has limits',
+    async (text: string, expected: RegExp): Promise<void> => {
+      const { component, fixture, host }: Rendered<LimitedHost> =
+        await render(LimitedHost);
+      typeText(queryElement(host, 'input', HTMLInputElement), text);
+      component.control.markAsTouched();
+      await settle(fixture);
+
+      expect(getErrorText(host)).toMatch(expected);
+    },
+  );
+
+  it('associates the label with the input', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
+    const label: HTMLLabelElement = queryElement(
+      host,
+      'label',
+      HTMLLabelElement,
+    );
     expect(input.id).not.toBe('');
     expect(label.htmlFor).toBe(input.id);
     expect(label.textContent).toContain('Start');

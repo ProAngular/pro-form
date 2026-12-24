@@ -1,0 +1,32 @@
+:host,
+mat-toolbar {
+  background-color: var(--color-brand);
+  block-size: var(--header-height);
+  inline-size: 100%;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  padding: 0;
+  position: fixed;
+  z-index: 1000;
+}
+
+img {
+  block-size: 40px;
+}
+
+div {
+  align-items: center;
+  block-size: 100%;
+  display: flex;
+  inline-size: 100%;
+  justify-content: flex-end;
+  margin: 0;
+  min-inline-size: 6.5rem;
+  position: relative;
+
+  > a {
+    background-color: transparent;
+    border: none;
+    cursor: pointer;
+  }
+}

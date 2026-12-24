@@ -1,3 +1,3 @@
-export { BodyComponent } from './body.component';
-export { FooterComponent } from './footer.component';
-export { HeaderComponent } from './header.component';
+export { Body } from './body/body';
+export { Footer } from './footer/footer';
+export { Header } from './header/header';

@@ -1,11 +1,14 @@
 :host > mat-checkbox {
-  margin-top: 0.5rem;
+  margin-block-start: 0.5rem;
 }
 
-mat-error {
+mat-error,
+mat-hint {
+  display: block;
   font-size: var(
     --mat-form-field-subscript-text-size,
     var(--mat-sys-body-small-size)
   );
-  padding: 0 1rem;
+  padding-block: 0;
+  padding-inline: 1rem;
 }

@@ -1,8 +1,18 @@
 import { Component } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
-import { errorText, select, settle, typeInto } from '../pro-form.testing';
+import {
+  Rendered,
+  expectAccessibleNames,
+  getErrorText,
+  queryElement,
+  render,
+  settle,
+  typeText,
+} from 'src/app/testing';
+
+import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
+
 import { InputTextareaComponent } from './input-textarea.component';
 
 @Component({
@@ -10,75 +20,104 @@ import { InputTextareaComponent } from './input-textarea.component';
   imports: [InputTextareaComponent, ReactiveFormsModule],
   template: `
     <pro-input-textarea
-      label="Message"
       hint="Say something"
+      label="Message"
       [formControl]="control"
     />
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
-class TestHostComponent {
-  public readonly control = new FormControl<string>('', {
+class TestHost {
+  public readonly control: FormControl<string> = new FormControl<string>('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.minLength(5)],
+    validators: [ANGULAR_VALIDATORS.required, Validators.minLength(5)],
   });
 }
 
-describe('InputTextareaComponent', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
-  let host: TestHostComponent;
+function setup(): Promise<Rendered<TestHost>> {
+  return render(TestHost);
+}
 
-  beforeEach(async () => {
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    host = fixture.componentInstance;
-    await settle(fixture);
+describe('InputTextareaComponent', (): void => {
+  it('renders a textarea and the hint', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    expect(queryElement(host, 'textarea', HTMLElement)).not.toBeNull();
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Say something',
+    );
+    expectAccessibleNames(host);
   });
 
-  it('renders a textarea and the hint', () => {
-    expect(select(fixture, 'textarea')).not.toBeNull();
-    expect(select(fixture, 'mat-hint').textContent).toContain('Say something');
-  });
+  it('shows a value written to the control', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
 
-  it('shows a value written to the control', async () => {
-    host.control.setValue('Hello there');
+    component.control.setValue('Hello there');
     await settle(fixture);
-    expect(select<HTMLTextAreaElement>(fixture, 'textarea').value).toBe(
+    expect(queryElement(host, 'textarea', HTMLTextAreaElement).value).toBe(
       'Hello there',
     );
   });
 
-  it('sends user input to the control', () => {
-    typeInto(select<HTMLTextAreaElement>(fixture, 'textarea'), 'Typed text');
-    expect(host.control.value).toBe('Typed text');
+  it('sends user input to the control', async (): Promise<void> => {
+    const { component, host }: Rendered<TestHost> = await setup();
+
+    typeText(queryElement(host, 'textarea', HTMLTextAreaElement), 'Typed text');
+    expect(component.control.value).toBe('Typed text');
   });
 
-  it('applies the disabled state', async () => {
-    host.control.disable();
+  it('applies the disabled state', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.disable();
     await settle(fixture);
-    expect(select<HTMLTextAreaElement>(fixture, 'textarea').disabled).toBe(
+    expect(queryElement(host, 'textarea', HTMLTextAreaElement).disabled).toBe(
       true,
     );
   });
 
-  it('shows the required error only after the control is touched', async () => {
-    expect(errorText(fixture)).toBeNull();
+  it('shows the required error only after the control is touched', async (): Promise<void> => {
+    const { fixture, host }: Rendered<TestHost> = await setup();
 
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+    expect(getErrorText(host)).toBeNull();
+
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Message is required.');
+    expect(getErrorText(host)).toBe('Message is required.');
   });
 
-  it('shows the minlength error', async () => {
-    host.control.setValue('abc');
-    select<HTMLButtonElement>(fixture, ':scope > button').click();
+  it('shows the minlength error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.setValue('abc');
+    queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
-    expect(errorText(fixture)).toBe('Message must be at least 5 characters.');
+    expect(getErrorText(host)).toBe('Message must be at least 5 characters.');
   });
 
-  it('associates the label with the textarea', () => {
-    const textarea = select<HTMLTextAreaElement>(fixture, 'textarea');
-    const label = select<HTMLLabelElement>(fixture, 'label');
+  it('shows the maxlength error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+
+    component.control.addValidators(Validators.maxLength(8));
+    component.control.setValue('Far too long');
+    component.control.markAsTouched();
+    await settle(fixture);
+    expect(getErrorText(host)).toBe('Message cannot exceed 8 characters.');
+  });
+
+  it('associates the label with the textarea', async (): Promise<void> => {
+    const { host }: Rendered<TestHost> = await setup();
+
+    const textarea: HTMLTextAreaElement = queryElement(
+      host,
+      'textarea',
+      HTMLTextAreaElement,
+    );
+    const label: HTMLLabelElement = queryElement(
+      host,
+      'label',
+      HTMLLabelElement,
+    );
     expect(textarea.id).not.toBe('');
     expect(label.htmlFor).toBe(textarea.id);
     expect(label.textContent).toContain('Message');

@@ -1,8 +1,8 @@
-import { interval } from 'rxjs';
-
 import {
   Component,
   DestroyRef,
+  InputSignal,
+  InputSignalWithTransform,
   OnInit,
   booleanAttribute,
   inject,
@@ -13,8 +13,11 @@ import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 
-import { InputAppearance } from '../types';
+import { interval } from 'rxjs';
 
+import { InputAppearance } from 'src/app/public/types';
+
+/** Stands in for an input that has no form control yet. */
 @Component({
   selector: 'pro-input-loading',
   templateUrl: './input-loading.component.html',
@@ -25,35 +28,50 @@ import { InputAppearance } from '../types';
   },
 })
 export class InputLoadingComponent implements OnInit {
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly destroyRef: DestroyRef = inject(DestroyRef);
 
-  public readonly appearance = input<InputAppearance>('outline');
+  /** The look of the Material form field. */
+  public readonly appearance: InputSignal<InputAppearance> =
+    input<InputAppearance>('outline');
+  /** Hides the hint. */
+  public readonly hideHint: InputSignalWithTransform<boolean, unknown> = input(
+    false,
+    { transform: booleanAttribute },
+  );
+  /** Help that shows below the input. */
+  public readonly hint: InputSignal<string | undefined> = input<
+    string | undefined
+  >();
+  /** The label of the input that is loading. */
+  public readonly label: InputSignal<string | undefined> = input<
+    string | undefined
+  >();
 
-  public readonly hideHint = input(false, { transform: booleanAttribute });
-
-  public readonly hint = input<string | undefined>();
-
-  public readonly label = input<string | undefined>();
-
-  protected readonly formControl = new FormControl<string | null>(null);
-
-  protected loadingText = 'Loading';
+  protected readonly formControl: FormControl<null | string> = new FormControl<
+    null | string
+  >(null);
+  protected loadingText: string = 'Loading';
 
   public ngOnInit(): void {
     this.formControl.disable();
 
     interval(500)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        const label = this.label();
-        if (this.loadingText === 'Loading') {
-          this.loadingText = label ? `Loading "${label}".` : 'Loading.';
-        } else if (this.loadingText.endsWith('...')) {
-          this.loadingText = label ? `Loading "${label}"` : 'Loading';
-        } else {
-          this.loadingText = this.loadingText + '.';
-        }
+      .subscribe((): void => {
+        this.loadingText = this.getNextLoadingText();
         this.formControl.setValue(this.loadingText);
       });
+  }
+
+  /** Adds a dot to the text, and starts over after the third one. */
+  private getNextLoadingText(): string {
+    const label: string | undefined = this.label();
+    const text: string = label ? `Loading "${label}"` : 'Loading';
+
+    if (this.loadingText === 'Loading') {
+      return `${text}.`;
+    }
+
+    return this.loadingText.endsWith('...') ? text : `${this.loadingText}.`;
   }
 }

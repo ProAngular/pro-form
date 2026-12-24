@@ -1,20 +1,23 @@
-import { DateTime } from 'luxon';
-
 import { Pipe, PipeTransform } from '@angular/core';
 
-import { DateTimeFormat } from '../types';
-import { isNonEmptyValue } from '../utilities';
+import { DateTime } from 'luxon';
 
+import { DateTimeFormat } from 'src/app/public/types';
+
+/**
+ * Formats a Luxon `DateTime`, also relative to now. Any other value becomes an
+ * empty string.
+ */
 @Pipe({ name: 'dateTime' })
 export class DateTimePipe implements PipeTransform {
   private readonly defaultFormat: DateTimeFormat = 'MM/dd/yyyy';
 
   /** Transform DateTime object into a readable string. */
   public transform(
-    value: DateTime | null | undefined | unknown,
+    value: unknown,
     format: DateTimeFormat = this.defaultFormat,
   ): string {
-    if (!isNonEmptyValue(value) || !(value instanceof DateTime)) {
+    if (!DateTime.isDateTime(value)) {
       return '';
     }
 
@@ -28,29 +31,31 @@ export class DateTimePipe implements PipeTransform {
   }
 
   private getRelativeDate(value: DateTime): string {
-    const relativeTime = value.toRelative();
+    const relativeTime: null | string = value.toRelative();
     if (!relativeTime) {
       throw new Error(
         `There was an issue converting the datetime object "${value.toString()}" to a relative time.`,
       );
     }
 
-    const now = DateTime.local();
-    const hoursDiff = now.diff(value).as('hours');
+    const now: DateTime = DateTime.local();
+    const hoursDiff: number = now.diff(value).as('hours');
+    const isLaterDay: boolean = hoursDiff < 0 && !value.hasSame(now, 'day');
 
-    if (hoursDiff < 24) {
+    if (Math.abs(hoursDiff) > 168) {
+      return value.toFormat(this.defaultFormat);
+    } else if (isLaterDay) {
+      return relativeTime;
+    } else if (hoursDiff < 24) {
       return 'Today';
     } else if (hoursDiff < 48) {
       return 'Yesterday';
-    } else if (hoursDiff > 168) {
-      return value.toFormat(this.defaultFormat);
     }
 
     return relativeTime;
   }
 
   private getRelativeDateTime(value: DateTime): string {
-    const time = value.toFormat('h:mm a');
-    return `${this.getRelativeDate(value)}, ${time}`;
+    return `${this.getRelativeDate(value)}, ${value.toFormat('h:mm a')}`;
   }
 }

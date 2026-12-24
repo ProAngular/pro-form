@@ -1,37 +1,16 @@
 @use 'sass:map';
 
 $breakpoints: (
-  xs: 0,
-  sm: 600px,
-  md: 960px,
-  lg: 1280px,
-  xl: 1920px,
-  xxl: 2560px,
+  desktop: 60rem,
 );
 
-@function getBreakpoint($breakpoint-name) {
-  @if map.has-key($breakpoints, $breakpoint-name) {
-    @return map.get($breakpoints, $breakpoint-name);
-  } @else {
-    @error "Breakpoint '#{$breakpoint-name}' does not exist in \$breakpoints.";
+// Styles are mobile first. This adds styles from a screen size upwards.
+@mixin from($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error 'There is no breakpoint named "#{$name}".';
   }
-}
 
-// Usage Example:
-// @include media('min', 'sm') { ... }
-// @include media('max', 'md') { ... }
-@mixin media($type, $breakpoint-name) {
-  $breakpoint-value: getBreakpoint($breakpoint-name);
-
-  @if $type == 'min' {
-    @media only screen and (min-width: $breakpoint-value) {
-      @content;
-    }
-  } @else if $type == 'max' {
-    @media only screen and (max-width: $breakpoint-value) {
-      @content;
-    }
-  } @else {
-    @error "Invalid media type: #{$type}. Use 'min' or 'max'.";
+  @media (width >= #{map.get($breakpoints, $name)}) {
+    @content;
   }
 }

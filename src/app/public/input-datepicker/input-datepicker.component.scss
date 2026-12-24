@@ -1,4 +1,1 @@
-::ng-deep pro-input-datepicker.hide-hint .mat-mdc-form-field-subscript-wrapper {
-  display: none;
-  visibility: hidden;
-}
+@use '../styles/form-field';

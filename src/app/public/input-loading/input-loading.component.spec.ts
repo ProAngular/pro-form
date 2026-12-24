@@ -1,8 +1,16 @@
-import { Component, signal } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl } from '@angular/forms';
 
-import { root, select } from '../pro-form.testing';
+import { MockInstance } from 'vitest';
+
+import {
+  Rendered,
+  expectAccessibleNames,
+  getHost,
+  queryElement,
+} from 'src/app/testing';
+
 import { InputLoadingComponent } from './input-loading.component';
 
 @Component({
@@ -16,67 +24,102 @@ import { InputLoadingComponent } from './input-loading.component';
     />
   `,
 })
-class TestHostComponent {
-  public readonly hideHint = signal(false);
+class TestHost {
+  public readonly hideHint: WritableSignal<boolean> = signal<boolean>(false);
 
-  public readonly hint = signal<string | undefined>('Fetching data');
+  public readonly hint: WritableSignal<string | undefined> = signal<
+    string | undefined
+  >('Fetching data');
 
-  public readonly label = signal<string | undefined>('Name');
+  public readonly label: WritableSignal<string | undefined> = signal<
+    string | undefined
+  >('Name');
 }
 
-describe('InputLoadingComponent', () => {
-  let fixture: ComponentFixture<TestHostComponent>;
+function setup(): Rendered<TestHost> {
+  const fixture: ComponentFixture<TestHost> = TestBed.createComponent(TestHost);
+  fixture.detectChanges();
 
-  const input = (): HTMLInputElement =>
-    select<HTMLInputElement>(fixture, 'input');
+  return {
+    component: fixture.componentInstance,
+    fixture,
+    host: getHost(fixture),
+  };
+}
 
-  beforeEach(() => {
+function input(host: HTMLElement): HTMLInputElement {
+  return queryElement(host, 'input', HTMLInputElement);
+}
+
+describe('InputLoadingComponent', (): void => {
+  // `render()` would wait for these timers, so `setup()` does without it.
+  beforeEach((): void => {
     vi.useFakeTimers();
-    TestBed.configureTestingModule({ imports: [TestHostComponent] });
-    fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
   });
 
-  afterEach(() => {
+  afterEach((): void => {
     vi.useRealTimers();
   });
 
-  it('renders a disabled input', () => {
-    expect(input().disabled).toBe(true);
+  it('renders a disabled input', (): void => {
+    const { host }: Rendered<TestHost> = setup();
+
+    expect(input(host).disabled).toBe(true);
+    expectAccessibleNames(host);
   });
 
-  it('animates the loading text with the label', () => {
-    vi.advanceTimersByTime(500);
-    expect(input().value).toBe('Loading "Name".');
+  it('animates the loading text with the label', (): void => {
+    const { host }: Rendered<TestHost> = setup();
 
     vi.advanceTimersByTime(500);
-    expect(input().value).toBe('Loading "Name"..');
+    expect(input(host).value).toBe('Loading "Name".');
 
     vi.advanceTimersByTime(500);
-    expect(input().value).toBe('Loading "Name"...');
+    expect(input(host).value).toBe('Loading "Name"..');
+
+    vi.advanceTimersByTime(500);
+    expect(input(host).value).toBe('Loading "Name"...');
+
+    vi.advanceTimersByTime(500);
+    expect(input(host).value).toBe('Loading "Name"');
+
+    vi.advanceTimersByTime(500);
+    expect(input(host).value).toBe('Loading "Name".');
   });
 
-  it('uses plain loading text without a label', () => {
-    fixture.componentInstance.label.set(undefined);
+  it('uses plain loading text without a label', (): void => {
+    const { component, fixture, host }: Rendered<TestHost> = setup();
+
+    component.label.set(undefined);
     fixture.detectChanges();
 
     vi.advanceTimersByTime(500);
-    expect(input().value).toBe('Loading.');
+    expect(input(host).value).toBe('Loading.');
+    expectAccessibleNames(host);
   });
 
-  it('shows the hint and hides it on request', () => {
-    expect(select(fixture, 'mat-hint').textContent).toContain('Fetching data');
+  it('shows the hint and hides it on request', (): void => {
+    const { component, fixture, host }: Rendered<TestHost> = setup();
 
-    fixture.componentInstance.hideHint.set(true);
-    fixture.detectChanges();
-    expect(root(fixture).querySelector('mat-hint')).toBeNull();
-    expect(select(fixture, 'pro-input-loading').classList).toContain(
-      'hide-hint',
+    expect(queryElement(host, 'mat-hint', HTMLElement).textContent).toContain(
+      'Fetching data',
     );
+
+    component.hideHint.set(true);
+    fixture.detectChanges();
+    expect(host.querySelector('mat-hint')).toBeNull();
+    expect(
+      queryElement(host, 'pro-input-loading', HTMLElement).classList,
+    ).toContain('hide-hint');
   });
 
-  it('stops the timer when destroyed', () => {
-    const setValue = vi.spyOn(FormControl.prototype, 'setValue');
+  it('stops the timer when destroyed', (): void => {
+    const { fixture }: Rendered<TestHost> = setup();
+
+    const setValue: MockInstance<FormControl['setValue']> = vi.spyOn(
+      FormControl.prototype,
+      'setValue',
+    );
     vi.advanceTimersByTime(500);
     expect(setValue).toHaveBeenCalledTimes(1);
 

@@ -1,0 +1,8 @@
+:host {
+  display: block;
+  inset-block-start: var(--header-height);
+  inset-inline-start: 0;
+  min-block-size: 90vh;
+  padding: 1rem;
+  position: relative;
+}

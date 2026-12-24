@@ -1,31 +1,36 @@
-<mat-form-field [appearance]="appearance()">
-  <mat-label>{{ label() }}</mat-label>
-  @if (formControl) {
+@if (currentControl) {
+  <mat-form-field
+    [appearance]="appearance()"
+    [subscriptSizing]="subscriptSizing()"
+  >
+    <mat-label>{{ label() }}</mat-label>
     <textarea
+      matInput
       [autocomplete]="autocomplete()"
       [formControl]="formControl"
       [id]="id()"
       [name]="name() || id()"
       [placeholder]="placeholder() || ''"
-      matInput
     ></textarea>
-  } @else {
-    Loading{{ label() ? ' ' + label() : '' }}...
-  }
-  @if (!hideHint()) {
-    <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
-  }
-  @if (formControl.invalid && formControl.touched) {
-    <mat-error>
-      @if (formControl.hasError('required')) {
-        {{ label() }} is required.
-      } @else if (formControl.hasError('minlength')) {
-        {{ label() }} must be at least
-        {{ formControl.errors?.['minlength'].requiredLength }} characters.
-      } @else if (formControl.hasError('maxlength')) {
-        {{ label() }} cannot exceed
-        {{ formControl.errors?.['maxlength'].requiredLength }} characters.
-      }
-    </mat-error>
-  }
-</mat-form-field>
+    @if (!hideHint()) {
+      <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
+    }
+    @if (formControl.invalid && formControl.touched) {
+      <mat-error>
+        @if (formControl.hasError('required')) {
+          {{ label() }} is required.
+        } @else if (formControl.hasError('minlength')) {
+          {{ label() }} must be at least
+          {{ formControl.errors?.['minlength'].requiredLength }} characters.
+        } @else if (formControl.hasError('maxlength')) {
+          {{ label() }} cannot exceed
+          {{ formControl.errors?.['maxlength'].requiredLength }} characters.
+        } @else {
+          {{ label() }} is invalid.
+        }
+      </mat-error>
+    }
+  </mat-form-field>
+} @else {
+  <pro-input-loading [label]="label()" />
+}

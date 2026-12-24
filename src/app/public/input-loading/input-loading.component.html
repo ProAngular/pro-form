@@ -1,5 +1,10 @@
 <mat-form-field [appearance]="appearance()">
-  <input [formControl]="formControl" matInput type="text" />
+  <input
+    matInput
+    type="text"
+    [attr.aria-label]="label() || 'Loading'"
+    [formControl]="formControl"
+  />
   @if (!hideHint()) {
     @if (hint(); as hintText) {
       <mat-hint [title]="hintText">{{ hintText }}</mat-hint>

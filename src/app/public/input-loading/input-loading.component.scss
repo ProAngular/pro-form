@@ -1,3 +1,4 @@
-:host {
-  width: 100%;
+:host,
+mat-form-field {
+  inline-size: 100%;
 }

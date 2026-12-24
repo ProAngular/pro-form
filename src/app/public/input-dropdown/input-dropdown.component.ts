@@ -1,5 +1,8 @@
 import {
   Component,
+  InputSignal,
+  InputSignalWithTransform,
+  Signal,
   booleanAttribute,
   contentChildren,
   input,
@@ -14,12 +17,19 @@ import {
   MatSelectModule,
 } from '@angular/material/select';
 
-import { InputLoadingComponent } from '../input-loading/input-loading.component';
-import { InputDirective } from '../input.directive';
-import { InputAppearance } from '../types';
+import { InputLoadingComponent } from 'src/app/public/input-loading/input-loading.component';
+import { InputDirective } from 'src/app/public/input.directive';
+import { InputAppearance } from 'src/app/public/types';
+import { isSameValue } from 'src/app/public/utilities/is-same-value';
+
 import { InputDropdownOptionGroupComponent } from './input-dropdown-option-group.component';
 import { InputDropdownOptionComponent } from './input-dropdown-option.component';
 
+/**
+ * A list to pick one or more choices from. Each choice is a
+ * `pro-input-dropdown-option`, on its own or in a
+ * `pro-input-dropdown-option-group`.
+ */
 @Component({
   selector: 'pro-input-dropdown[label]',
   templateUrl: './input-dropdown.component.html',
@@ -33,65 +43,54 @@ import { InputDropdownOptionComponent } from './input-dropdown-option.component'
   styleUrl: './input-dropdown.component.scss',
 })
 export class InputDropdownComponent<T> extends InputDirective<T> {
-  public readonly appearance = input<InputAppearance>('outline');
-
-  public readonly max = input<number | undefined, unknown>(undefined, {
-    transform: numberAttribute,
-  });
-
-  public readonly multiple = input(false, { transform: booleanAttribute });
-
-  public readonly options = contentChildren(InputDropdownOptionComponent);
-
-  public readonly optionGroups = contentChildren(
-    InputDropdownOptionGroupComponent,
+  /** The look of the Material form field. */
+  public readonly appearance: InputSignal<InputAppearance> =
+    input<InputAppearance>('outline');
+  /** Decides whether the value of an option is the selected one. */
+  public readonly compareWith: InputSignal<MatSelect['compareWith']> =
+    input<MatSelect['compareWith']>(isSameValue);
+  public readonly matSelect: Signal<MatSelect | undefined> =
+    viewChild(MatSelect);
+  /**
+   * Checks nothing by itself: add `Validators.maxLength()` to the form control.
+   */
+  public readonly max: InputSignalWithTransform<number | undefined, unknown> =
+    input<number | undefined, unknown>(undefined, {
+      transform: numberAttribute,
+    });
+  /** Lets people pick more than one option. */
+  public readonly multiple: InputSignalWithTransform<boolean, unknown> = input(
+    false,
+    { transform: booleanAttribute },
   );
-
-  public readonly matSelect = viewChild(MatSelect);
-
-  public readonly compareWith = input<MatSelect['compareWith']>(
-    (optionValue, selectedValue) => {
-      return (
-        JSON.stringify(optionValue) === JSON.stringify(selectedValue) ||
-        optionValue === selectedValue
-      );
-    },
-  );
+  public readonly optionGroups: Signal<
+    readonly InputDropdownOptionGroupComponent[]
+  > = contentChildren(InputDropdownOptionGroupComponent);
+  public readonly options: Signal<readonly InputDropdownOptionComponent[]> =
+    contentChildren(InputDropdownOptionComponent);
 
   protected get selectedOptions(): readonly InputDropdownOptionComponent[] {
-    const matSelect = this.matSelect();
-    if (!matSelect) {
-      return [];
-    }
-
-    const allOptions = [
-      ...this.options(),
-      ...this.optionGroups().reduce<InputDropdownOptionComponent[]>(
-        (groupOptions, group) => [...groupOptions, ...group.options()],
-        [],
+    const selected: MatOption<unknown> | ReadonlyArray<MatOption<unknown>> =
+      this.matSelect()?.selected ?? [];
+    const values: ReadonlySet<unknown> = new Set<unknown>(
+      (selected instanceof MatOption ? [selected] : selected).map(
+        (option: MatOption<unknown>): unknown => option.value,
       ),
-    ];
+    );
 
-    // Single selection
-    if (matSelect.selected instanceof MatOption) {
-      const selectedValue = matSelect.selected.value;
-      return allOptions.filter((option) => option.value === selectedValue);
-    }
-
-    // Multi-selection
-    if (
-      Array.isArray(matSelect.selected) &&
-      matSelect.selected.every((s) => s instanceof MatOption)
-    ) {
-      const selectedValues = matSelect.selected.map(
-        (selected) => (selected as MatOption).value,
+    return this.optionGroups()
+      .reduce<readonly InputDropdownOptionComponent[]>(
+        (
+          options: readonly InputDropdownOptionComponent[],
+          group: InputDropdownOptionGroupComponent,
+        ): readonly InputDropdownOptionComponent[] => [
+          ...options,
+          ...group.options(),
+        ],
+        this.options(),
+      )
+      .filter((option: InputDropdownOptionComponent): boolean =>
+        values.has(option.value),
       );
-      return allOptions.filter((option) =>
-        selectedValues.includes(option.value),
-      );
-    }
-
-    // Default: No option is selected.
-    return [];
   }
 }
