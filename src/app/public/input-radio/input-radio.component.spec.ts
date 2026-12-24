@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
 import {
@@ -26,7 +26,7 @@ import { InputRadioComponent } from './input-radio.component';
   ],
   template: `
     <pro-input-radio hint="Pick one" label="Plan" [formControl]="control">
-      <pro-input-radio-option value="free">Free</pro-input-radio-option>
+      <pro-input-radio-option value="free">{{ text() }}</pro-input-radio-option>
       <pro-input-radio-option value="pro">Pro</pro-input-radio-option>
     </pro-input-radio>
     <button type="button" (click)="control.markAsTouched()">Touch</button>
@@ -38,6 +38,8 @@ class TestHost {
   >(null, {
     validators: [ANGULAR_VALIDATORS.required],
   });
+
+  public readonly text: WritableSignal<string> = signal<string>('Free');
 }
 
 function setup(): Promise<Rendered<TestHost>> {
@@ -116,6 +118,25 @@ describe('InputRadioComponent', (): void => {
     queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
     expect(getErrorText(host)).toBe('Plan is required.');
+  });
+
+  it('says that a value is invalid when it has no text for the error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.control.setErrors({ other: true });
+    component.control.markAsTouched();
+    await settle(fixture);
+
+    expect(getErrorText(host)).toBe('Plan is invalid.');
+  });
+
+  it('shows an option that changes later', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.text.set('Gratis');
+    await settle(fixture);
+
+    expect(
+      queryElements(host, 'mat-radio-button', HTMLElement).map(getText),
+    ).toEqual(['Gratis', 'Pro']);
   });
 
   it('names the radio group after the label and links each radio to its text', async (): Promise<void> => {

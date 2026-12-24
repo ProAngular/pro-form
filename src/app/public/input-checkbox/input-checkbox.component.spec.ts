@@ -1,10 +1,15 @@
 import { Component, Signal, viewChild } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+} from '@angular/forms';
 
 import {
   Rendered,
   expectAccessibleNames,
   getErrorText,
+  getText,
   queryElement,
   render,
   settle,
@@ -18,7 +23,7 @@ import { InputCheckboxComponent } from './input-checkbox.component';
   selector: 'pro-test-host',
   imports: [InputCheckboxComponent, ReactiveFormsModule],
   template: `
-    <pro-input-checkbox label="Accept" [formControl]="control" />
+    <pro-input-checkbox hint="A hint" label="Accept" [formControl]="control" />
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
@@ -109,6 +114,28 @@ describe('InputCheckboxComponent', (): void => {
     expect(component.control.value).toBe(false);
     expect(component.control.valid).toBe(true);
     expect(emitted).toEqual([true, false]);
+  });
+
+  it('keeps the errors of other validators', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.control.addValidators((): ValidationErrors => ({ other: true }));
+
+    component.control.setValue(true);
+    component.control.markAsTouched();
+    await settle(fixture);
+
+    expect(component.control.errors).toEqual({ other: true });
+    expect(getErrorText(host)).toBe('Accept is invalid.');
+  });
+
+  it('shows the hint until there is an error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    expect(getText(queryElement(host, 'mat-hint', HTMLElement))).toBe('A hint');
+
+    component.control.markAsTouched();
+    await settle(fixture);
+    expect(host.querySelector('mat-hint')).toBeNull();
+    expect(getErrorText(host)).toBe('Accept is required.');
   });
 
   it('emits nothing while it is disabled', async (): Promise<void> => {

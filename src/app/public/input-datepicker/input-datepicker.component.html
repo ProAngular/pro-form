@@ -15,7 +15,7 @@
     <mat-datepicker-toggle matSuffix [for]="datepicker" />
     <mat-datepicker #datepicker />
     @if (!hideHint()) {
-      <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
+      <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
     }
     @if (formControl.invalid && formControl.touched) {
       <mat-error>
@@ -27,6 +27,20 @@
         } @else if (formControl.hasError('max')) {
           {{ label() }} cannot exceed
           {{ formControl.errors?.['max'].max | dateTime: 'MM/dd/yyyy' }}.
+        } @else if (formControl.hasError('matDatepickerMin')) {
+          {{ label() }} must be at least
+          {{
+            formControl.errors?.['matDatepickerMin'].min
+              | dateTime: 'MM/dd/yyyy'
+          }}.
+        } @else if (formControl.hasError('matDatepickerMax')) {
+          {{ label() }} cannot exceed
+          {{
+            formControl.errors?.['matDatepickerMax'].max
+              | dateTime: 'MM/dd/yyyy'
+          }}.
+        } @else {
+          {{ label() }} is invalid.
         }
       </mat-error>
     }

@@ -1,0 +1,10 @@
+mat-error,
+mat-hint {
+  display: block;
+  font-size: var(
+    --mat-form-field-subscript-text-size,
+    var(--mat-sys-body-small-size)
+  );
+  padding-block: 0;
+  padding-inline: 1rem;
+}

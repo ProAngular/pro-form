@@ -42,6 +42,26 @@ class TestHost {
     });
 }
 
+@Component({
+  selector: 'pro-test-limited-host',
+  imports: [InputTimepickerComponent, ReactiveFormsModule],
+  template: `
+    <pro-input-timepicker
+      label="Start"
+      [formControl]="control"
+      [max]="max"
+      [min]="min"
+    />
+  `,
+})
+class LimitedHost {
+  public readonly control: FormControl<DateTime | null> =
+    new FormControl<DateTime | null>(null);
+
+  protected readonly max: DateTime = DateTime.local(2025, 1, 15, 17, 0);
+  protected readonly min: DateTime = DateTime.local(2025, 1, 15, 9, 0);
+}
+
 function setup(): Promise<Rendered<TestHost>> {
   return render(TestHost);
 }
@@ -122,6 +142,23 @@ describe('InputTimepickerComponent', (): void => {
       /^Start time cannot exceed 5:00 PM \(.+\)\.$/,
     );
   });
+
+  it.each([
+    ['8:00 AM', /^Start must be at least 9:00 AM \(.+\)\.$/],
+    ['6:00 PM', /^Start cannot exceed 5:00 PM \(.+\)\.$/],
+    ['no time', /^Start is invalid\.$/],
+  ])(
+    'explains what is wrong with %s when it only has limits',
+    async (text: string, expected: RegExp): Promise<void> => {
+      const { component, fixture, host }: Rendered<LimitedHost> =
+        await render(LimitedHost);
+      typeText(queryElement(host, 'input', HTMLInputElement), text);
+      component.control.markAsTouched();
+      await settle(fixture);
+
+      expect(getErrorText(host)).toMatch(expected);
+    },
+  );
 
   it('associates the label with the input', async (): Promise<void> => {
     const { host }: Rendered<TestHost> = await setup();

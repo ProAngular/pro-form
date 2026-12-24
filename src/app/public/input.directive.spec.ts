@@ -11,9 +11,11 @@ import { TestBed } from '@angular/core/testing';
 import {
   AbstractControl,
   FormControl,
+  FormGroup,
   NgControl,
   ReactiveFormsModule,
 } from '@angular/forms';
+import { SignalFormControl } from '@angular/forms/signals/compat';
 import { MAT_FORM_FIELD_DEFAULT_OPTIONS } from '@angular/material/form-field';
 
 import { Mock } from 'vitest';
@@ -21,17 +23,23 @@ import { Mock } from 'vitest';
 import {
   Rendered,
   expectAccessibleNames,
+  getText,
   mockScrollIntoView,
   queryElement,
   queryElements,
   render,
   settle,
+  typeText,
 } from 'src/app/testing';
 
+import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
+
+import { InputCheckboxComponent } from './input-checkbox/input-checkbox.component';
 import { InputDatepickerComponent } from './input-datepicker/input-datepicker.component';
 import { InputDropdownComponent } from './input-dropdown/input-dropdown.component';
 import { InputTextareaComponent } from './input-textarea/input-textarea.component';
 import { InputTimepickerComponent } from './input-timepicker/input-timepicker.component';
+import { InputToggleComponent } from './input-toggle/input-toggle.component';
 import { InputDirective } from './input.directive';
 import { InputComponent } from './input/input.component';
 
@@ -141,6 +149,87 @@ class WaitingHost {
     viewChild.required(InputComponent);
 }
 
+interface Controls {
+  accept: FormControl<boolean | null>;
+  name: FormControl<string>;
+  notify: FormControl<boolean | null>;
+}
+
+function createGroup(name: string): FormGroup<Controls> {
+  return new FormGroup<Controls>({
+    accept: new FormControl<boolean | null>(null, [
+      ANGULAR_VALIDATORS.required,
+    ]),
+    name: new FormControl<string>(name, { nonNullable: true }),
+    notify: new FormControl<boolean | null>(null, [
+      ANGULAR_VALIDATORS.required,
+    ]),
+  });
+}
+
+/** Shows one form and then another one with the same inputs. */
+@Component({
+  selector: 'pro-test-group-host',
+  imports: [
+    InputCheckboxComponent,
+    InputComponent,
+    InputToggleComponent,
+    ReactiveFormsModule,
+  ],
+  template: `
+    <form [formGroup]="group()">
+      <pro-input formControlName="name" label="Name" />
+      <pro-input-checkbox
+        formControlName="accept"
+        label="Accept"
+        (change)="changes.push($event)"
+      />
+      <pro-input-toggle
+        formControlName="notify"
+        label="Notify"
+        (change)="changes.push($event)"
+      />
+    </form>
+  `,
+})
+class GroupHost {
+  public readonly changes: boolean[] = [];
+  public readonly first: FormGroup<Controls> = createGroup('First');
+  public readonly group: WritableSignal<FormGroup<Controls>> = signal<
+    FormGroup<Controls>
+  >(this.first);
+  public readonly second: FormGroup<Controls> = createGroup('Second');
+}
+
+@Component({
+  selector: 'pro-test-signal-host',
+  imports: [InputComponent, ReactiveFormsModule],
+  template: `
+    <form [formGroup]="group">
+      <pro-input formControlName="name" label="Name" />
+    </form>
+  `,
+})
+class SignalHost {
+  public readonly control: SignalFormControl<string> =
+    new SignalFormControl<string>('Before');
+
+  public readonly group: FormGroup<{ name: SignalFormControl<string> }> =
+    new FormGroup<{ name: SignalFormControl<string> }>({ name: this.control });
+}
+
+@Component({
+  selector: 'pro-test-id-host',
+  imports: [InputComponent, InputTextareaComponent, ReactiveFormsModule],
+  template: `
+    <pro-input id="count" label="Count" [formControl]="control" />
+    <pro-input-textarea id="notes" label="Notes" [formControl]="control" />
+  `,
+})
+class IdHost {
+  public readonly control: FormControl<null> = new FormControl<null>(null);
+}
+
 function setupBase(): BaseHost {
   return TestBed.createComponent(BaseHost).componentInstance;
 }
@@ -243,6 +332,99 @@ describe('InputDirective', (): void => {
         queryElement(host, 'pro-input', HTMLElement),
       );
     });
+  });
+
+  it('says that a value is invalid when it has no text for the error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> =
+      await render(TestHost);
+    component.control.setErrors({ other: true });
+    component.control.markAsTouched();
+    await settle(fixture);
+
+    expect(queryElements(host, 'mat-error', HTMLElement).map(getText)).toEqual([
+      'Name is invalid.',
+      'Date is invalid.',
+      'Choice is invalid.',
+      'Text is invalid.',
+      'Time is invalid.',
+    ]);
+  });
+
+  it('has no title for a hint that is not there', async (): Promise<void> => {
+    const { host }: Rendered<GroupHost> = await render(GroupHost);
+
+    expect(host.querySelector('[title="null"]')).toBeNull();
+  });
+
+  it('works with a form control that is made of signals', async (): Promise<void> => {
+    const { component, host }: Rendered<SignalHost> = await render(SignalHost);
+    const input: HTMLInputElement = queryElement(
+      host,
+      'input',
+      HTMLInputElement,
+    );
+    expect(input.value).toBe('Before');
+
+    typeText(input, 'After');
+    expect(component.control.value).toBe('After');
+  });
+
+  it('leaves the id to the native element', async (): Promise<void> => {
+    const { host }: Rendered<IdHost> = await render(IdHost);
+
+    expect(
+      queryElements(host, '#count, #notes', HTMLElement).map(
+        (element: HTMLElement): string => element.localName,
+      ),
+    ).toEqual(['input', 'textarea']);
+  });
+
+  describe('when the form changes to another group', (): void => {
+    it('shows and changes the value of the new group', async (): Promise<void> => {
+      const { component, fixture, host }: Rendered<GroupHost> =
+        await render(GroupHost);
+      const input: HTMLInputElement = queryElement(
+        host,
+        'input[type="text"]',
+        HTMLInputElement,
+      );
+      component.group.set(component.second);
+      await settle(fixture);
+      expect(input.value).toBe('Second');
+
+      typeText(input, 'Typed');
+      expect(component.second.controls.name.value).toBe('Typed');
+      expect(component.first.controls.name.value).toBe('First');
+    });
+
+    it.each([
+      ['checkbox', 'mat-checkbox input', 'accept' as const],
+      ['toggle', 'mat-slide-toggle button', 'notify' as const],
+    ])(
+      'follows the new control of a %s',
+      async (
+        _name: string,
+        selector: string,
+        control: 'accept' | 'notify',
+      ): Promise<void> => {
+        const { component, fixture, host }: Rendered<GroupHost> =
+          await render(GroupHost);
+        component.group.set(component.second);
+        await settle(fixture);
+        expect(component.changes).toEqual([]);
+
+        const element: HTMLElement = queryElement(host, selector, HTMLElement);
+        element.click();
+        await settle(fixture);
+        expect(component.changes).toEqual([true]);
+
+        element.click();
+        await settle(fixture);
+        expect(component.changes).toEqual([true, false]);
+        expect(component.second.controls[control].value).toBeNull();
+        expect(component.second.controls[control].invalid).toBe(true);
+      },
+    );
   });
 
   it('follows the subscript sizing of the application', async (): Promise<void> => {

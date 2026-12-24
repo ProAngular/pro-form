@@ -20,13 +20,16 @@ as described in [SECURITY.md](SECURITY.md), not in an issue.
    on it.
 
 The Verify workflow has to pass before a merge. It runs the audit, the format
-check, the linters, the type checks, every test and both builds. Pull requests
-are squash merged, so `main` has one commit for each of them.
+check, the linters, the type checks, every test and both builds. A new push
+cancels the run before it, and a merge doesn't run the checks again. Pull
+requests are squash merged, so `main` has one commit for each of them.
 
 ## Dependencies
 
-Dependabot opens grouped updates every week and security updates right away.
-Nothing is merged automatically. Two kinds of updates need a hand:
+Dependabot only opens pull requests for security updates. It opens none for new
+versions, because each of them would run every check. Look for those yourself:
+`npm run update:packages:check` lists them. Nothing is merged automatically. Two
+kinds of updates need a hand:
 
 - Angular majors go through `npm run update:angular`, which also changes the
   code.
@@ -34,8 +37,10 @@ Nothing is merged automatically. Two kinds of updates need a hand:
   an update changes one of those packages, look at the new version and then
   approve it with `npm install-scripts approve <package>`.
 
-GitHub Actions are pinned to a full commit SHA with the version in a comment. A
-test fails when one isn't.
+GitHub Actions are pinned to a full commit SHA with the version in a comment.
+Update them by hand too. A test fails when one isn't pinned, when a job has no
+time limit, when a merge repeats the checks, or when `dependabot.yml` allows
+pull requests for new versions.
 
 ## Releases
 

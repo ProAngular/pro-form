@@ -1,10 +1,13 @@
 version: 2
 
+# A limit of 0 stops the pull requests for new versions, because each of them
+# runs every check. Security updates don't count toward the limit.
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       minor-and-patch:
         applies-to: version-updates
@@ -33,6 +36,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
     groups:
       actions:
         patterns: ['*']

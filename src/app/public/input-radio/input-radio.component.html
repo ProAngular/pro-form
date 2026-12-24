@@ -7,17 +7,19 @@
 >
   @for (option of options(); track option) {
     <mat-radio-button [value]="option.value()">{{
-      option.element.textContent
+      option.text()
     }}</mat-radio-button>
   }
 </mat-radio-group>
 @if (!hideHint()) {
-  <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
+  <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
 }
 @if (formControl.invalid && formControl.touched) {
   <mat-error>
     @if (formControl.hasError('required')) {
       {{ label() }} is required.
+    } @else {
+      {{ label() }} is invalid.
     }
   </mat-error>
 }

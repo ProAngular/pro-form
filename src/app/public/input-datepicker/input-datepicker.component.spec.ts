@@ -45,6 +45,26 @@ class TestHost {
     });
 }
 
+@Component({
+  selector: 'pro-test-limited-host',
+  imports: [InputDatepickerComponent, ReactiveFormsModule],
+  template: `
+    <pro-input-datepicker
+      label="Start"
+      [formControl]="control"
+      [max]="max"
+      [min]="min"
+    />
+  `,
+})
+class LimitedHost {
+  public readonly control: FormControl<DateTime | null> =
+    new FormControl<DateTime | null>(null);
+
+  protected readonly max: DateTime = DateTime.local(2025, 12, 31);
+  protected readonly min: DateTime = DateTime.local(2025, 1, 1);
+}
+
 function setup(): Promise<Rendered<TestHost>> {
   return render(TestHost);
 }
@@ -132,6 +152,23 @@ describe('InputDatepickerComponent', (): void => {
     await settle(fixture);
     expect(getErrorText(host)).toBe('Start cannot exceed 12/31/2025.');
   });
+
+  it.each([
+    ['6/1/2024', /^Start must be at least 01\/01\/2025\.$/],
+    ['6/1/2026', /^Start cannot exceed 12\/31\/2025\.$/],
+    ['no date', /^Start is invalid\.$/],
+  ])(
+    'explains what is wrong with %s when it only has limits',
+    async (text: string, expected: RegExp): Promise<void> => {
+      const { component, fixture, host }: Rendered<LimitedHost> =
+        await render(LimitedHost);
+      typeText(queryElement(host, 'input', HTMLInputElement), text);
+      component.control.markAsTouched();
+      await settle(fixture);
+
+      expect(getErrorText(host)).toMatch(expected);
+    },
+  );
 
   it('associates the label with the input', async (): Promise<void> => {
     const { host }: Rendered<TestHost> = await setup();

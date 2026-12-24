@@ -70,6 +70,30 @@ class EmptyHost extends FormDirective<Controls> {
     });
 }
 
+/** The checkbox comes first on the page, and both inputs are invalid. */
+@Component({
+  selector: 'pro-test-mixed-host',
+  imports: [InputCheckboxComponent, InputComponent, ReactiveFormsModule],
+  template: `
+    <pro-input-checkbox label="Accept" [formControl]="controls.accept" />
+    <pro-input label="Name" [formControl]="controls.name" />
+  `,
+})
+class MixedHost extends FormDirective<Controls> {
+  protected override readonly formGroup: FormGroup<Controls> =
+    new FormGroup<Controls>({
+      accept: new FormControl<boolean | null>(null, [
+        ANGULAR_VALIDATORS.required,
+      ]),
+      name: new FormControl<string>('', {
+        nonNullable: true,
+        validators: [ANGULAR_VALIDATORS.required],
+      }),
+    });
+
+  protected readonly controls: Controls = this.formGroup.controls;
+}
+
 /** Uses the directive as it is, which leaves it without a form group. */
 @Component({
   selector: 'pro-test-groupless-host',
@@ -158,6 +182,16 @@ describe('FormDirective', (): void => {
       expect(scrollIntoView.mock.contexts[0]).toBe(
         host.querySelector('pro-input'),
       );
+    });
+
+    it('goes by the order of the page, not by the type of the input', async (): Promise<void> => {
+      const scrollIntoView: Mock = mockScrollIntoView();
+      const { component, host }: Rendered<MixedHost> = await render(MixedHost);
+
+      expect(component.scrollToFirstInvalidControl()).toBe('Accept');
+      expect(scrollIntoView.mock.contexts).toEqual([
+        host.querySelector('pro-input-checkbox'),
+      ]);
     });
 
     it('returns null and does not scroll when every control is valid', async (): Promise<void> => {

@@ -68,6 +68,27 @@ describe('CustomValidators', (): void => {
       expect(validator(new FormControl(4))).toBeNull();
       expect(validator(new FormControl(4.5))).toEqual({ wholeNumber: true });
     });
+
+    it.each(['4', ' 4 ', '-4', '4.0', '4e2'])(
+      'accepts the typed integer "%s"',
+      (text: string): void => {
+        expect(validator(new FormControl(text))).toBeNull();
+      },
+    );
+
+    it.each(['4.5', '-.5', '45e-1'])(
+      'rejects the typed decimal "%s"',
+      (text: string): void => {
+        expect(validator(new FormControl(text))).toEqual({ wholeNumber: true });
+      },
+    );
+
+    it.each([null, '', 'abc'])(
+      'leaves %o to other validators',
+      (value: null | string): void => {
+        expect(validator(new FormControl(value))).toBeNull();
+      },
+    );
   });
 
   describe('isNumber', (): void => {
@@ -77,5 +98,19 @@ describe('CustomValidators', (): void => {
       expect(validator(new FormControl(12))).toBeNull();
       expect(validator(new FormControl('abc'))).toEqual({ nonNumber: true });
     });
+
+    it.each(['12', ' 12 ', '+12', '-1.5', '.5', '5.', '1e3', '0'])(
+      'accepts the typed number "%s"',
+      (text: string): void => {
+        expect(validator(new FormControl(text))).toBeNull();
+      },
+    );
+
+    it.each([null, '', ' ', '.', '1,5', '12px', '0x10', 'Infinity', NaN])(
+      'rejects %o',
+      (value: null | number | string): void => {
+        expect(validator(new FormControl(value))).toEqual({ nonNumber: true });
+      },
+    );
   });
 });

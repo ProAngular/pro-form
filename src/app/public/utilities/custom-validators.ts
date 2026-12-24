@@ -4,16 +4,31 @@ import { DateTime } from 'luxon';
 
 import { isNumber } from './type-checks';
 
+/** A number the way people type it, such as `42`, `-1.5` or `1e3`. */
+const TYPED_NUMBER: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/** The number of a value. A number field stores what people type as text. */
+function toNumber(value: unknown): null | number {
+  if (isNumber(value)) {
+    return value;
+  }
+
+  return typeof value === 'string' && TYPED_NUMBER.test(value.trim())
+    ? Number(value)
+    : null;
+}
+
 /** Validators for the values that Angular's own validators do not cover. */
 export class CustomValidators {
   /**
-   * Validates that a given value is a number.
+   * Validates that a given value is a number, or the text of one. An empty value
+   * is not a number.
    *
    * @returns A validator function that checks if the value is a number.
    */
   public static isNumber(): ValidatorFn {
     return (control: AbstractControl): null | ValidationErrors =>
-      isNumber(control.value) ? null : { nonNumber: true };
+      toNumber(control.value) === null ? { nonNumber: true } : null;
   }
 
   /**
@@ -63,16 +78,17 @@ export class CustomValidators {
   }
 
   /**
-   * Validates that a given value is a whole number (integer). Anything that is
-   * not a number passes, so combine it with `isNumber()` when that matters.
+   * Validates that a given value is a whole number (integer), or the text of
+   * one. Anything that is not a number passes, so combine it with `isNumber()`
+   * when that matters.
    *
    * @returns A validator function that checks if the value is a whole number.
    */
   public static wholeNumber(): ValidatorFn {
     return (control: AbstractControl): null | ValidationErrors => {
-      const value: unknown = control.value;
+      const value: null | number = toNumber(control.value);
 
-      return !isNumber(value) || Number.isInteger(value)
+      return value === null || Number.isInteger(value)
         ? null
         : { wholeNumber: true };
     };

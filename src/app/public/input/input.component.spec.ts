@@ -15,6 +15,7 @@ import {
   typeText,
 } from 'src/app/testing';
 
+import { CustomValidators } from 'src/app/public/utilities';
 import { ANGULAR_VALIDATORS } from 'src/app/public/utilities/angular-validators';
 
 import { InputComponent } from './input.component';
@@ -36,6 +37,19 @@ class TestHost {
   public readonly control: FormControl<string> = new FormControl<string>('', {
     nonNullable: true,
     validators: [ANGULAR_VALIDATORS.required],
+  });
+}
+
+@Component({
+  selector: 'pro-test-number-host',
+  imports: [InputComponent, ReactiveFormsModule],
+  template: '<pro-input label="Count" type="number" [formControl]="control" />',
+})
+class NumberHost {
+  public readonly control: FormControl<null | string> = new FormControl<
+    null | string
+  >(null, {
+    validators: [CustomValidators.isNumber(), CustomValidators.wholeNumber()],
   });
 }
 
@@ -66,6 +80,23 @@ describe('InputComponent', (): void => {
     await settle(fixture);
     expect(queryElement(host, 'input', HTMLInputElement).value).toBe('Cody');
   });
+
+  it.each([
+    ['42', null],
+    ['4.5', 'Count must be a whole number.'],
+    ['', 'Count must be a number.'],
+  ])(
+    'checks the number "%s" that somebody types',
+    async (text: string, expected: null | string): Promise<void> => {
+      const { component, fixture, host }: Rendered<NumberHost> =
+        await render(NumberHost);
+      typeText(queryElement(host, 'input', HTMLInputElement), text);
+      component.control.markAsTouched();
+      await settle(fixture);
+
+      expect(getErrorText(host)).toBe(expected);
+    },
+  );
 
   it('sends user input to the control', async (): Promise<void> => {
     const { component, host }: Rendered<TestHost> = await setup();
@@ -122,7 +153,7 @@ describe('InputComponent', (): void => {
     ],
     ['nonNumber', { nonNumber: true }, 'Name must be a number.'],
     ['wholeNumber', { wholeNumber: true }, 'Name must be a whole number.'],
-    ['unknown', { unknown: true }, ''],
+    ['unknown', { unknown: true }, 'Name is invalid.'],
   ])(
     'shows the text for a %s error',
     async (

@@ -53,6 +53,18 @@ describe('DateTimePipe', (): void => {
       expect(pipe.transform(value, 'relative-date')).toBe('06/01/2025');
     });
 
+    it.each([
+      [DateTime.local(2025, 6, 15, 23, 0), 'Today'],
+      [DateTime.local(2025, 6, 16, 8, 0), 'in 20 hours'],
+      [DateTime.local(2025, 6, 19, 12, 0), 'in 4 days'],
+      [DateTime.local(2025, 8, 15, 12, 0), '08/15/2025'],
+    ])(
+      'does not call every time in the future Today: %s',
+      (value: DateTime, expected: string): void => {
+        expect(pipe.transform(value, 'relative-date')).toBe(expected);
+      },
+    );
+
     it('throws for an invalid DateTime', (): void => {
       expect((): void => {
         pipe.transform(DateTime.invalid('bad'), 'relative-date');

@@ -1,10 +1,15 @@
 import { Component, Signal, viewChild } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import {
+  FormControl,
+  ReactiveFormsModule,
+  ValidationErrors,
+} from '@angular/forms';
 
 import {
   Rendered,
   expectAccessibleNames,
   getErrorText,
+  getText,
   queryElement,
   render,
   settle,
@@ -18,7 +23,7 @@ import { InputToggleComponent } from './input-toggle.component';
   selector: 'pro-test-host',
   imports: [InputToggleComponent, ReactiveFormsModule],
   template: `
-    <pro-input-toggle label="Notify me" [formControl]="control" />
+    <pro-input-toggle hint="A hint" label="Notify me" [formControl]="control" />
     <button type="button" (click)="control.markAsTouched()">Touch</button>
   `,
 })
@@ -120,6 +125,28 @@ describe('InputToggleComponent', (): void => {
     expect(component.control.value).toBe(false);
     expect(component.control.valid).toBe(true);
     expect(emitted).toEqual([true, false]);
+  });
+
+  it('keeps the errors of other validators', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.control.addValidators((): ValidationErrors => ({ other: true }));
+
+    component.control.setValue(true);
+    component.control.markAsTouched();
+    await settle(fixture);
+
+    expect(component.control.errors).toEqual({ other: true });
+    expect(getErrorText(host)).toBe('Notify me is invalid.');
+  });
+
+  it('shows the hint until there is an error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    expect(getText(queryElement(host, 'mat-hint', HTMLElement))).toBe('A hint');
+
+    component.control.markAsTouched();
+    await settle(fixture);
+    expect(host.querySelector('mat-hint')).toBeNull();
+    expect(getErrorText(host)).toBe('Notify me is required.');
   });
 
   it('emits nothing while it is disabled', async (): Promise<void> => {

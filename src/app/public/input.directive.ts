@@ -23,6 +23,8 @@ import {
   SubscriptSizing,
 } from '@angular/material/form-field';
 
+import { Subject } from 'rxjs';
+
 import { ANGULAR_VALIDATORS } from './utilities/angular-validators';
 import { isFormControl } from './utilities/is-form-control';
 
@@ -51,6 +53,7 @@ export abstract class InputDirective<T>
     inject(ChangeDetectorRef);
   private readonly formFieldDefaults: MatFormFieldDefaultOptions | null =
     inject(MAT_FORM_FIELD_DEFAULT_OPTIONS, { optional: true });
+  private lastControl: FormControl<T> | null = null;
   private lastStatus: null | string = null;
   private lastTouched: boolean | null = null;
 
@@ -68,7 +71,10 @@ export abstract class InputDirective<T>
   public readonly hint: InputSignal<null | number | string> = input<
     null | number | string
   >(null);
-  /** Goes on the native element, so a label outside the input can point at it. */
+  /**
+   * Goes on the native element of `pro-input` and `pro-input-textarea`, so a
+   * label outside the input can point at it.
+   */
   public readonly id: InputSignal<string> = input<string>(
     `pro-input-${String(++id)}`,
   );
@@ -86,6 +92,10 @@ export abstract class InputDirective<T>
   >(null);
   public writeValue: (value: T) => void = (): void => undefined;
 
+  /** Tells which form control the input has now, also when it gets another one. */
+  protected readonly controlChanges: Subject<FormControl<T>> = new Subject<
+    FormControl<T>
+  >();
   /** Without a hint the form field also gives up the space it keeps for one. */
   protected readonly subscriptSizing: Signal<SubscriptSizing> = computed(
     (): SubscriptSizing =>
@@ -110,13 +120,19 @@ export abstract class InputDirective<T>
 
   /**
    * Touched and status changes made from outside the template (for example
-   * `markAsTouched()` from a parent) don't notify signals, so mark the view for
-   * check when either one changes.
+   * `markAsTouched()` from a parent) don't notify signals, and neither does
+   * another form control, so mark the view for check when one of them changes.
    */
   public ngDoCheck(): void {
     const control: AbstractControl | null | undefined = this.ngControl?.control;
-    if (!control) {
+    if (!isFormControl<T>(control)) {
       return;
+    }
+
+    if (control !== this.lastControl) {
+      this.lastControl = control;
+      this.controlChanges.next(control);
+      this.changeDetectorRef.markForCheck();
     }
 
     if (

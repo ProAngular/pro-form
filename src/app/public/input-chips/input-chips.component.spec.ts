@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, WritableSignal, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -54,6 +54,33 @@ class MultipleHost {
     nonNullable: true,
     validators: [Validators.minLength(2), Validators.maxLength(2)],
   });
+}
+
+@Component({
+  selector: 'pro-test-changing-host',
+  imports: [InputChipComponent, InputChipsComponent, ReactiveFormsModule],
+  template: `
+    <pro-input-chips
+      hint="Pick some"
+      label="Tags"
+      [formControl]="control"
+      [hideHint]="hideHint()"
+    >
+      <pro-input-chip value="alpha" [disabled]="disabled()">{{
+        text()
+      }}</pro-input-chip>
+      <pro-input-chip>Beta</pro-input-chip>
+    </pro-input-chips>
+  `,
+})
+class ChangingHost {
+  public readonly control: FormControl<null | string> = new FormControl<
+    null | string
+  >(null);
+
+  public readonly disabled: WritableSignal<boolean> = signal<boolean>(false);
+  public readonly hideHint: WritableSignal<boolean> = signal<boolean>(false);
+  public readonly text: WritableSignal<string> = signal<string>('Alpha');
 }
 
 function setup(): Promise<Rendered<TestHost>> {
@@ -116,6 +143,47 @@ describe('InputChipsComponent', (): void => {
     queryElement(host, ':scope > button', HTMLButtonElement).click();
     await settle(fixture);
     expect(getErrorText(host)).toBe('Tags is required.');
+  });
+
+  it('says that a value is invalid when it has no text for the error', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.control.setErrors({ other: true });
+    component.control.markAsTouched();
+    await settle(fixture);
+
+    expect(getErrorText(host)).toBe('Tags is invalid.');
+  });
+
+  it('shows a chip that changes later', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<ChangingHost> =
+      await render(ChangingHost);
+    component.disabled.set(true);
+    component.text.set('Alfa');
+    await settle(fixture);
+
+    expect(chips(host).map(getText)).toEqual(['Alfa', 'Beta']);
+    expect(chips(host)[0]?.classList).toContain('mat-mdc-chip-disabled');
+  });
+
+  it('uses the text of a chip that has no value', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<ChangingHost> =
+      await render(ChangingHost);
+    queryElements(host, '.mat-mdc-chip-action', HTMLElement)[1]?.click();
+    await settle(fixture);
+
+    expect(component.control.value).toBe('Beta');
+  });
+
+  it('shows the hint until it is hidden', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<ChangingHost> =
+      await render(ChangingHost);
+    expect(getText(queryElement(host, 'mat-hint', HTMLElement))).toBe(
+      'Pick some',
+    );
+
+    component.hideHint.set(true);
+    await settle(fixture);
+    expect(host.querySelector('mat-hint')).toBeNull();
   });
 
   it('names the listbox after the label', async (): Promise<void> => {

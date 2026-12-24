@@ -3,16 +3,20 @@ name: Verify
 on:
   pull_request:
     branches: [main]
-  # The release workflow runs the same checks before it creates a tag.
-  workflow_call:
 
 permissions:
   contents: read
+
+# A new push to a pull request cancels the run it replaces.
+concurrency:
+  group: verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

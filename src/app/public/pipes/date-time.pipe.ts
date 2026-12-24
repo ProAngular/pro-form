@@ -38,14 +38,18 @@ export class DateTimePipe implements PipeTransform {
       );
     }
 
-    const hoursDiff: number = DateTime.local().diff(value).as('hours');
+    const now: DateTime = DateTime.local();
+    const hoursDiff: number = now.diff(value).as('hours');
+    const isLaterDay: boolean = hoursDiff < 0 && !value.hasSame(now, 'day');
 
-    if (hoursDiff < 24) {
+    if (Math.abs(hoursDiff) > 168) {
+      return value.toFormat(this.defaultFormat);
+    } else if (isLaterDay) {
+      return relativeTime;
+    } else if (hoursDiff < 24) {
       return 'Today';
     } else if (hoursDiff < 48) {
       return 'Yesterday';
-    } else if (hoursDiff > 168) {
-      return value.toFormat(this.defaultFormat);
     }
 
     return relativeTime;

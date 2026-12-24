@@ -77,7 +77,7 @@ export class FormDirective<
   }
 
   /**
-   * Brings the first input with an error into view.
+   * Brings the first input on the page with an error into view.
    *
    * @returns The label of that input, or `null` when every input is valid.
    */
@@ -110,8 +110,9 @@ export class FormDirective<
     this.formGroup.reset();
   }
 
+  /** The inputs in the order of the page. */
   private get formInputs(): readonly FormInput[] {
-    return [
+    const inputs: FormInput[] = [
       ...this.inputs(),
       ...this.inputCheckboxes(),
       ...this.inputChips(),
@@ -122,5 +123,14 @@ export class FormDirective<
       ...this.inputTimepickers(),
       ...this.inputToggles(),
     ];
+
+    // Inputs never contain each other, so one always comes before the other.
+    return inputs.sort((first: FormInput, second: FormInput): number =>
+      first.elementRef.nativeElement.compareDocumentPosition(
+        second.elementRef.nativeElement,
+      ) === Node.DOCUMENT_POSITION_FOLLOWING
+        ? -1
+        : 1,
+    );
   }
 }

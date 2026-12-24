@@ -1,4 +1,9 @@
-import { AbstractControl, FormControl } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+} from '@angular/forms';
 
 /**
  * Tells a form control from a group, an array and a missing control. The type of
@@ -7,5 +12,10 @@ import { AbstractControl, FormControl } from '@angular/forms';
 export function isFormControl<T>(
   control: AbstractControl | null | undefined,
 ): control is FormControl<T> {
-  return control instanceof FormControl;
+  // Not `instanceof FormControl`, because a `SignalFormControl` isn't one.
+  return (
+    control instanceof AbstractControl &&
+    !(control instanceof FormArray) &&
+    !(control instanceof FormGroup)
+  );
 }

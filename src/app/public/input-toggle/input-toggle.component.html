@@ -7,6 +7,10 @@
   <mat-error>
     @if (formControl.hasError('required')) {
       {{ label() }} is required.
+    } @else {
+      {{ label() }} is invalid.
     }
   </mat-error>
+} @else if (hint() !== null && !hideHint()) {
+  <mat-hint>{{ hint() }}</mat-hint>
 }

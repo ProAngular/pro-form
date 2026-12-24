@@ -290,7 +290,7 @@
     <h4 id="form-value">Form Value</h4>
     <textarea
       aria-labelledby="form-value"
-      [innerHTML]="pretifyJson(formGroup.value)"
+      [value]="pretifyJson(formGroup.value)"
     ></textarea>
   </div>
   <div class="form-errors">
@@ -300,7 +300,7 @@
         @for (control of formGroup.controls | keyvalue; track control.key) {
           @if (control.value.errors) {
             <dt>{{ control.key }}:</dt>
-            <dd [innerHTML]="pretifyJson(control.value.errors)"></dd>
+            <dd>{{ pretifyJson(control.value.errors) }}</dd>
           } @else {
             <dt>{{ control.key }}:</dt>
             <dd>&lcub;&rcub;</dd>

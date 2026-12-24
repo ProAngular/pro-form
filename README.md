@@ -278,7 +278,21 @@ required to build the library.
 
 In v22.1 the inputs always fill the width of their container. Before, that
 depended on whether there was a `pro-input-dropdown` on the page. If an input is
-too wide, set a width on it or on its container. Your code stays the same.
+too wide, set a width on it or on its container. The dropdown also stretched
+every other `mat-form-field` in your app. It leaves them alone now, so give your
+own fields a width if they shrink.
+
+v22.1 also fixes a few things you may notice:
+
+- `min` and `max` of `pro-input-timepicker` limit the list and the typed time.
+  Before, they did nothing.
+- `CustomValidators.isNumber()` and `CustomValidators.wholeNumber()` understand
+  numbers that people type. Before, the first one rejected them all and the
+  second one let `4.5` pass.
+- `pro-input-checkbox`, `pro-input-chips` and `pro-input-toggle` show their
+  `hint`.
+- The `id` of `pro-input` and `pro-input-textarea` is only on the native
+  element. If a test or a stylesheet uses `#my-id input`, change it to `#my-id`.
 
 <p align="right">[ <a href="#index">🔍 Index</a> ]</p>
 

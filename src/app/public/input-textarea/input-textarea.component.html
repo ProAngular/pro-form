@@ -13,7 +13,7 @@
       [placeholder]="placeholder() || ''"
     ></textarea>
     @if (!hideHint()) {
-      <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
+      <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
     }
     @if (formControl.invalid && formControl.touched) {
       <mat-error>
@@ -25,6 +25,8 @@
         } @else if (formControl.hasError('maxlength')) {
           {{ label() }} cannot exceed
           {{ formControl.errors?.['maxlength'].requiredLength }} characters.
+        } @else {
+          {{ label() }} is invalid.
         }
       </mat-error>
     }

@@ -24,6 +24,8 @@ import { InputAppearance, InputAutocomplete } from 'src/app/public/types';
     ReactiveFormsModule,
   ],
   styleUrl: './input-textarea.component.scss',
+  // The native element has the `id`, and a page can only have it once.
+  host: { '[attr.id]': 'null' },
 })
 export class InputTextareaComponent extends InputDirective<string> {
   /** The look of the Material form field. */

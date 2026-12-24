@@ -1,7 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const FOLDER: string = join(import.meta.dirname, '..', '.github', 'workflows');
+const GITHUB: string = join(import.meta.dirname, '..', '.github');
+const FOLDER: string = join(GITHUB, 'workflows');
 const FILES: string[] = readdirSync(FOLDER);
 
 function readLines(file: string): string[] {
@@ -44,4 +45,62 @@ describe('GitHub workflows', (): void => {
       );
     },
   );
+
+  it.each(FILES)('limits the time of every job in %s', (file: string): void => {
+    const lines: string[] = readLines(file);
+    const endless: string[] = lines.filter(
+      (line: string, index: number): boolean =>
+        /^ {4}runs-on:/.test(line) &&
+        !/^ {4}timeout-minutes: \d+$/.test(lines[index + 1] ?? ''),
+    );
+
+    expect(endless).toEqual([]);
+  });
+
+  it.each(FILES)(
+    'only lets pull requests cancel older runs in %s',
+    (file: string): void => {
+      const lines: string[] = readLines(file);
+
+      expect(lines.includes('  cancel-in-progress: true')).toBe(
+        lines.includes('  pull_request:'),
+      );
+    },
+  );
+
+  it.each(
+    FILES.filter((file: string): boolean =>
+      readLines(file).includes('  push:'),
+    ),
+  )('repeats no checks after a merge in %s', (file: string): void => {
+    expect(readLines(file).join('\n')).not.toMatch(
+      /verify\.yml|npm (?:audit|test)|npm run (?:format|lint|stylelint|test|typecheck)/,
+    );
+  });
+
+  it.each(FILES)(
+    'does not run %s for a push and for its pull request',
+    (file: string): void => {
+      const lines: string[] = readLines(file);
+
+      expect(
+        lines.includes('  push:') && lines.includes('  pull_request:'),
+      ).toBe(false);
+    },
+  );
+});
+
+describe('Dependabot', (): void => {
+  it('opens no pull requests for new versions', (): void => {
+    const config: string = readFileSync(join(GITHUB, 'dependabot.yml'), 'utf8');
+    const updates: string[] = config.split('- package-ecosystem:').slice(1);
+
+    expect(updates).not.toEqual([]);
+    expect(
+      updates.filter(
+        (update: string): boolean =>
+          !/^ {4}open-pull-requests-limit: 0\r?$/m.test(update),
+      ),
+    ).toEqual([]);
+  });
 });

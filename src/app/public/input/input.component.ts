@@ -28,6 +28,8 @@ import {
     ReactiveFormsModule,
   ],
   styleUrl: './input.component.scss',
+  // The native element has the `id`, and a page can only have it once.
+  host: { '[attr.id]': 'null' },
 })
 export class InputComponent extends InputDirective<string> {
   /** The look of the Material form field. */

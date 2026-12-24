@@ -8,16 +8,20 @@ package. Nobody tags or publishes by hand.
 1. Work on a branch named for the version, such as `v22.1.0`.
 2. Set the version with `npm version 22.1.0 --no-git-tag-version`, which updates
    `package.json` and `package-lock.json`.
-3. Open a pull request to `main` titled `vX.Y.Z - Short description` and wait
-   for the Verify workflow to pass.
-4. Squash merge it.
+3. Open a pull request to `main` titled `vX.Y.Z - Short description`. If `main`
+   has newer commits, update the branch.
+4. Wait for the Verify workflow to pass. Nothing checks the code again after the
+   merge.
+5. Squash merge it.
 
-The Release workflow then runs the checks again and creates the `vX.Y.Z` tag. It
-publishes that tag to npm with provenance, and to GitHub Packages. If the tag
-already exists it stops without publishing.
+The Release workflow then creates the `vX.Y.Z` tag. It publishes that tag to npm
+with provenance, and to GitHub Packages. If the tag already exists it stops
+without publishing.
 
 If publishing fails after the tag was created, fix the cause and use "Re-run
-failed jobs" on that run. A new run finds the tag and publishes nothing.
+failed jobs" on that run. A new run finds the tag and publishes nothing. If the
+code itself is the cause, release a new version, because the tag keeps the old
+code.
 
 The major version matches the Angular major, so `22.x.x` goes with Angular 22.
 

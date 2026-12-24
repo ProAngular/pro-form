@@ -1,4 +1,10 @@
-import { Component, Signal, viewChild } from '@angular/core';
+import {
+  Component,
+  Signal,
+  WritableSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatSelectModule } from '@angular/material/select';
@@ -38,9 +44,9 @@ import { InputDropdownComponent } from './input-dropdown.component';
         >Pear</pro-input-dropdown-option
       >
       <pro-input-dropdown-option-group label="Citrus">
-        <pro-input-dropdown-option value="lemon"
-          >Lemon</pro-input-dropdown-option
-        >
+        <pro-input-dropdown-option value="lemon">{{
+          text()
+        }}</pro-input-dropdown-option>
       </pro-input-dropdown-option-group>
     </pro-input-dropdown>
     <button type="button" (click)="control.markAsTouched()">Touch</button>
@@ -52,6 +58,8 @@ class TestHost {
   >(null, {
     validators: [ANGULAR_VALIDATORS.required],
   });
+
+  public readonly text: WritableSignal<string> = signal<string>('Lemon');
 }
 
 @Component({
@@ -187,6 +195,18 @@ describe('InputDropdownComponent', (): void => {
       'Citrus',
     );
     expect(optionByText('Pear').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('shows an option that changes later', async (): Promise<void> => {
+    const { component, fixture, host }: Rendered<TestHost> = await setup();
+    component.control.setValue('lemon');
+    await settle(fixture);
+    component.text.set('Citron');
+    await settle(fixture);
+
+    expect(
+      getText(queryElement(host, '.mat-mdc-select-value', HTMLElement)),
+    ).toBe('Citron');
   });
 
   it('sends the chosen option to the control', async (): Promise<void> => {

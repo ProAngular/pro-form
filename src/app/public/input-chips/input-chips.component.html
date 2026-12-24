@@ -6,8 +6,9 @@
   [multiple]="multiple()"
 >
   @for (chip of chips(); track chip) {
-    <mat-chip-option [disabled]="chip.disabled" [value]="chip.value">{{
-      chip.element.textContent
+    @let choice = chip.choice();
+    <mat-chip-option [disabled]="choice.disabled" [value]="choice.value">{{
+      choice.text
     }}</mat-chip-option>
   }
 </mat-chip-listbox>
@@ -21,6 +22,10 @@
     } @else if (formControl.hasError('minlength')) {
       {{ label() }} must have at least
       {{ formControl.errors?.['minlength'].requiredLength }} selections.
+    } @else {
+      {{ label() }} is invalid.
     }
   </mat-error>
+} @else if (hint() !== null && !hideHint()) {
+  <mat-hint>{{ hint() }}</mat-hint>
 }

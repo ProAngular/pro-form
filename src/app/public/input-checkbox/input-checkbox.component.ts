@@ -9,11 +9,11 @@ import {
   output,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 
-import { startWith } from 'rxjs';
+import { Observable, startWith, switchMap } from 'rxjs';
 
 import { InputDirective } from 'src/app/public/input.directive';
 
@@ -44,9 +44,12 @@ export class InputCheckboxComponent
   >('after');
 
   public ngOnInit(): void {
-    this.formControl.valueChanges
+    this.controlChanges
       .pipe(
-        startWith(this.formControl.value),
+        switchMap(
+          (control: FormControl<boolean | null>): Observable<boolean | null> =>
+            control.valueChanges.pipe(startWith(control.value)),
+        ),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((isChecked: boolean | null): void => {
@@ -54,11 +57,9 @@ export class InputCheckboxComponent
           return;
         }
 
+        // `Validators.required` takes `false` for an answer, but not `null`.
         if (this.isRequired && !isChecked) {
-          this.formControl.setErrors({ required: true }, { emitEvent: false });
           this.formControl.setValue(null, { emitEvent: false });
-        } else if (this.isRequired && isChecked) {
-          this.formControl.setErrors(null);
         }
 
         if (isChecked !== null) {

@@ -22,6 +22,7 @@ import { InputChipComponent } from './input-chip.component';
 @Component({
   selector: 'pro-input-chips[label]',
   templateUrl: './input-chips.component.html',
+  styleUrl: './input-chips.component.scss',
   imports: [
     FormsModule,
     MatChipsModule,

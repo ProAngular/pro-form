@@ -15,7 +15,7 @@
       [type]="type()"
     />
     @if (!hideHint()) {
-      <mat-hint [title]="hint()">{{ hint() }}</mat-hint>
+      <mat-hint [attr.title]="hint()">{{ hint() }}</mat-hint>
     }
     @if (formControl.invalid && formControl.touched) {
       <mat-error>
@@ -37,6 +37,8 @@
           {{ label() }} must be a number.
         } @else if (formControl.hasError('wholeNumber')) {
           {{ label() }} must be a whole number.
+        } @else {
+          {{ label() }} is invalid.
         }
       </mat-error>
     }
