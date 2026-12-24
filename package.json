@@ -1,6 +1,6 @@
 {
   "name": "@proangular/pro-form",
-  "version": "22.0.0",
+  "version": "22.1.0",
   "description": "A predefined set of reactive and reusable form input components based on Angular Material.",
   "keywords": [
     "angular",
